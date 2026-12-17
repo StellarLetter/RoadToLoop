@@ -15,6 +15,7 @@ public final class CrimsonNetworking {
     public static void init() {
         PayloadTypeRegistry.clientboundPlay().register(CrimsonSyncPayload.TYPE, CrimsonSyncPayload.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(SpecialTablesPayload.TYPE, SpecialTablesPayload.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ShelfUiPayload.TYPE, ShelfUiPayload.STREAM_CODEC);
     }
 
     public static boolean hasModClient(ServerPlayer player) {
@@ -30,6 +31,12 @@ public final class CrimsonNetworking {
     public static void sendSpecialTables(ServerPlayer player, List<BlockPos> tables) {
         if (hasModClient(player)) {
             ServerPlayNetworking.send(player, new SpecialTablesPayload(List.copyOf(tables)));
+        }
+    }
+
+    public static void sendShelfUi(ServerPlayer player, int containerId) {
+        if (hasModClient(player)) {
+            ServerPlayNetworking.send(player, new ShelfUiPayload(containerId));
         }
     }
 }

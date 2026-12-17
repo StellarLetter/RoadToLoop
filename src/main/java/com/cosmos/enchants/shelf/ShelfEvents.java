@@ -72,7 +72,7 @@ public final class ShelfEvents {
 
     public static void openShelfMenu(ServerPlayer player, ServerLevel level, BlockPos pos) {
         SpecialShelfContainer container = new SpecialShelfContainer(level, pos);
-        player.openMenu(new MenuProvider() {
+        var opened = player.openMenu(new MenuProvider() {
             @Override
             public Component getDisplayName() {
                 return Component.literal("书架");
@@ -83,6 +83,9 @@ public final class ShelfEvents {
                 return new SpecialShelfMenu(syncId, inventory, container);
             }
         });
+        if (opened.isPresent()) {
+            CrimsonNetworking.sendShelfUi(player, opened.getAsInt());
+        }
     }
 
     static void dropStoredBook(ServerLevel level, BlockPos pos) {

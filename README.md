@@ -26,7 +26,7 @@ Minecraft **26.4** Fabric mod implementing the special enchanting/crimson-experi
   - For clients **without** the mod: a sidebar scoreboard objective displays crimson levels (only for no-mod players who have absorbed at least once); crimson orbs look like vanilla orbs, and the table's red-glyph effect is rendered as red dust particles.
 - **Special book and vanilla bookshelf**
   - Special book = vanilla `minecraft:book` with a `custom_data` marker and custom name, plus an animated red-glow model for modded clients. There is no planned acquisition method; use `/cosmosench book` (admin).
-  - Right-clicking a vanilla bookshelf opens a single-bookshelf-slot UI. Modded and vanilla clients currently both receive a one-row chest screen with eight locked slots; a bespoke one-slot screen is a future polish item.
+  - Right-clicking a vanilla bookshelf opens a single-bookshelf-slot UI. Modded clients get a compact screen with one centered shelf slot plus their inventory; clients without the mod get the one-row chest fallback with eight locked slots. The modded screen deliberately uses the existing chest menu type plus a post-open marker packet — registering a new menu type would be synced to all clients and would make vanilla/no-mod clients unable to join.
   - Up to 15 valid shelves count; special shelves are counted first (k = min(15, valid special shelves)).
   - At full 15 shelves, the third offer may be replaced/augmented by a special offer with probability `min(1, k/15 × maxSpecialChance)`. The trigger, candidate choice and level are deterministic from the enchanting seed, slot and k.
   - Candidate compatibility is enforced; conflicting vanilla concepts are removed from the offer. The clue always shows the special enchantment.
@@ -94,12 +94,13 @@ Dedicated local Fabric 26.4 server on port 25568 plus a modded Fabric client and
 - Crimson orb pickup added 100 points to the crimson pool (`70 级 → 70 级 21%`).
 - Expansion II gave capacity 6; stored items were shown; removing the chestplate dropped overflow items and displayed capacity 0.
 - A no-mod client joined without error; no custom payload was sent. Its crimson score was visible in the server objective and viewer team for no-mod players.
+- Shelf UI: the modded client displayed the compact one-slot screen (single centered slot with the special book plus player inventory), while the client with only Fabric API displayed the vanilla one-row chest screen. Both were opened on the same server; the no-mod client was not affected by the custom menu type because none was registered.
 - Client startup loaded the cosmosench resource pack and all mixins without errors.
 
 ## Known limitations / notes
 
 - In 26.4 the vanilla enchanting click deducts a number of **ordinary levels equal to `slot + 1`** (observed: displayed cost 30 → ordinary XP level 100 → 97), not the displayed `costs[slot]`. This mod does not alter vanilla behavior; the crimson fee still uses the displayed ordinary level-cost number as confirmed by the user. Check this on the target production version before changing the amount.
-- The mod does not register a custom one-slot shelf screen yet; both client types use the chest fallback (8 slots locked). The vanilla-client fallback requirement is satisfied.
+- The modded shelf screen still syncs through the vanilla chest menu and hides the eight unused container slots; the item-placement restrictions remain enforced server-side. A single shared menu type is intentionally not registered because menu types are synced and would break no-mod client compatibility.
 - Special book acquisition, invisibility, and final balance numbers remain intentionally deferred.
 - Homing/rally behavior was compiled and loaded, but not exhaustively exercised in a live client test in this session.
 - Crimson orb rendering and the animated special-book glow require the client mod; vanilla clients see the vanilla orb and book textures.
