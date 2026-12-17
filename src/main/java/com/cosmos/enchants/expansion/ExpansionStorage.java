@@ -20,6 +20,10 @@ public final class ExpansionStorage {
     private ExpansionStorage() {
     }
 
+    public static void init() {
+        // Forces class loading so the attachment type is registered before player data is read.
+    }
+
     public static ExpansionData get(ServerPlayer player) {
         return player.getAttachedOrCreate(EXPANSION);
     }

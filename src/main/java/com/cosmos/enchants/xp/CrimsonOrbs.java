@@ -1,6 +1,7 @@
 package com.cosmos.enchants.xp;
 
 import com.cosmos.enchants.config.ModConfig;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -8,6 +9,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 
 public final class CrimsonOrbs {
     public static final String ORB_TAG = "cosmosench_crimson_orb";
+    public static final String MARKER_NAME = "cosmosench:crimson_orb";
     private static final int MAX_ORB_VALUE = 100;
 
     private CrimsonOrbs() {
@@ -35,6 +37,8 @@ public final class CrimsonOrbs {
             int value = Math.min(MAX_ORB_VALUE, remaining);
             ExperienceOrb orb = new ExperienceOrb(level, x, y, z, value);
             orb.addTag(ORB_TAG);
+            orb.setCustomName(Component.literal(MARKER_NAME));
+            orb.setCustomNameVisible(false);
             level.addFreshEntity(orb);
             remaining -= value;
         }

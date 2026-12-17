@@ -1,5 +1,6 @@
 package com.cosmos.enchants.xp;
 
+import com.cosmos.enchants.network.CrimsonNetworking;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -78,7 +79,12 @@ public final class CrimsonXpManager {
         set(player, data.withAbsorbed(absorbed));
     }
 
+    public static void refresh(ServerPlayer player) {
+        CrimsonNetworking.send(player, get(player));
+        CrimsonScoreboard.update(player);
+    }
+
     private static void sync(ServerPlayer player) {
-        // Filled in when the client sync payload and scoreboard fallback are wired up.
+        refresh(player);
     }
 }

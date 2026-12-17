@@ -26,7 +26,7 @@ public final class ModCommands {
                 register(dispatcher));
     }
 
-    private static final net.minecraft.server.permissions.PermissionProviderCheck<CommandSourceStack> ADMIN_CHECK =
+    public static final net.minecraft.server.permissions.PermissionProviderCheck<CommandSourceStack> ADMIN_CHECK =
             Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS);
 
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -71,6 +71,10 @@ public final class ModCommands {
             ctx.getSource().sendSuccess(() -> Component.literal("cosmosench 配置已重新加载"), true);
             return 1;
         }));
+
+        if (ModConfig.debug) {
+            DebugCommands.register(root);
+        }
 
         dispatcher.register(root);
     }

@@ -10,6 +10,8 @@
     "PlayerBlockUsingItemMixin"
   ],
   "client": [
+    "EnchantParticleProviderMixin",
+    "ExperienceOrbRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
