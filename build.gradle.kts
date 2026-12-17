@@ -59,7 +59,7 @@ tasks.processResources {
 }
 
 // Explicit test-server deploy; never touch the production server from `build`.
-val testServerModsDir = layout.projectDirectory.dir("../../../server/26.4-fabric-localtest/mods")
+val testServerModsDir = layout.projectDirectory.dir("../../server/26.4-fabric-localtest/mods")
 
 tasks.register<Copy>("deployToTestServer") {
     group = "fabric"
