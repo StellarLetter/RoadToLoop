@@ -58,9 +58,10 @@ public final class CrimsonScoreboard {
             if (currentTeam == null) {
                 scoreboard.addPlayerToTeam(playerName, team);
             }
-            if (scoreboard.getPlayerTeam(playerName) == team) {
-                scoreboard.getOrCreatePlayerScore(player, objective).set(data.level());
-            }
+            scoreboard.getOrCreatePlayerScore(
+                    net.minecraft.world.scores.ScoreHolder.forNameOnly(playerName),
+                    objective
+            ).set(data.level());
         } else if (currentTeam == team) {
             scoreboard.removePlayerFromTeam(playerName, team);
         }
