@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "cosmosench",
+  "version": "${version}",
+  "name": "Cosmos Enchant",
+  "description": "特殊附魔、特殊书架与猩红经验体系（兼容无 mod 客户端）。",
+  "authors": ["cosmos"],
+  "contact": {},
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.cosmos.enchants.CosmosEnchantMod"],
+    "client": ["com.cosmos.enchants.client.CosmosEnchantClient"]
+  },
+  "mixins": ["cosmosench.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "fabric-api": "*",
+    "minecraft": "~26.4",
+    "java": ">=25"
+  }
+}
