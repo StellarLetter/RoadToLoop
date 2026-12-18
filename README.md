@@ -25,7 +25,7 @@ Minecraft **26.4** Fabric mod implementing the special enchanting/crimson-experi
   | Potion | Awkward + | Base | Redstone (extended) | Glowstone (strengthened) | Effect |
   |---|---|---|---|---|---|
   | 念力 / Potion of Reach | Echo Shard | 1:30 | 3:30 | — | +2.0 block and +2.0 entity interaction range (`reachBonusBlock` / `reachBonusEntity`) while active |
-  | 伪翼 / Potion of False Wings | Feather | 3:00 | 8:00 | — | glide like an elytra: press jump in the air; cannot be boosted with fireworks. **Modded clients only** (starting flight is client-side) |
+  | 伪翼 / Potion of False Wings | Feather | 3:00 | 8:00 | — | glide like an elytra: press jump in the air; fireworks boost normally and gliding ends under the same conditions as a real elytra (landing, riding, levitation, creative flight, climbing, collisions). **Modded clients only** (starting flight is client-side) |
   | 危险 / Potion of Danger | Bone Meal | 1:30 | 3:30 | — | hostile natural-spawn attempts in the 8-chunk spawn range around the drinker get `dangerExtraSpawnAttempts` extra roll(s); naturally spawned hostile mobs in that range come with better armor / a weapon |
   | 和平 / Potion of Peace | Danger potion + Fermented Spider Eye | 1:30 | 3:30 | — | hostile natural-spawn attempts in that range are skipped with probability `peaceSpawnReduction` (pseudo-peaceful: some mobs still spawn) |
   | 发光 / Potion of Glow | Glow Berries | 3:00 | 8:00 | — | vanilla Glowing on the drinker plus a level-15 vanilla `light` block at the player's feet (real world light, visible to every client); removed when the player moves, the effect ends, or they log out / die |
@@ -73,7 +73,7 @@ $env:GRADLE_USER_HOME='D:\Gradle\home'
 .\gradlew.bat build
 ```
 
-Jar: `build/libs/roadtoloop-0.2.0.jar`.
+Jar: `build/libs/roadtoloop-0.2.1.jar`.
 
 Explicit deploy task (not run automatically by `build`):
 
@@ -131,6 +131,7 @@ Dedicated local Fabric 26.4 server on port 25568 plus a modded Fabric client and
 - Special enchantment name colour: with the modded client on an isolated 26.4 test server, the user visually confirmed that special/over-limit enchantment names are red. `./gradlew build` passes, including `EnchantmentUtilTest` for the custom-namespace and over-limit predicates; the mixin loaded on both the test server and client without errors.
 - Potions (isolated Fabric 26.4 server on port 25590 / RCON 25591, fresh world, + modded client): `./gradlew build` passes, including `ModPotionsTest` (design durations — 3:30 = 4200 ticks — contents round-trip and all 62 brewing recipe files matching the Java definitions). On the live server `Awkward Potion + Echo Shard` brewed 念力药水 (custom name, colour, hidden Luck marker amplifier 0, duration 1800) and `+ Redstone` produced the long form; that live check was run while the long duration was still 5400, which is why it was caught and corrected to 4200 (recipes regenerated, unit test asserts 4200). Drinking the reach potion on the modded client applied the Reach status (RCON `potion status` showed it ticking down) and raised block/entity interaction range from 4.5/3.0 to 6.5/5.0 (survival). The client tooltip showed `Potion of Reach` / `Reach (01:30)` instead of the marker, and the HUD shows the potion status icon.
 - Follow-up fixes from live testing: the user reported that with only a custom status the inventory effect panel stayed empty until a vanilla effect was added — vanilla `EffectsInInventory#extractRenderState` has an early `return` when there are no vanilla effects, and `TAIL` only covers the method's last return, so the injection moved to `HEAD`. The user also asked for the status icons not to reuse vanilla effect sprites; five own 18×18 icons (`reach`, `fake_wings`, `danger`, `peace`, `mark`) were drawn in vanilla's pixel style and wired through `PotionKind#iconSprite()`. The final build with these two changes compiles and passes the unit tests; the last in-game confirmation of the inventory panel and the new icons was left to the tester.
+- Fake-wing follow-up (0.2.1): the firework boost blocker was removed, so fireworks now accelerate fake-wing gliding exactly like a real elytra. `LivingEntityFallFlyingMixin` still skips only the "damage a random glider item every 20 ticks" block (the list is empty without a glider), but now performs the same `canGlide()` termination check as vanilla (ground, passenger, levitation, creative flight end the glide via `stopFallFlying()`) and emits the same `ELYTRA_GLIDE` game event every 10 ticks; collision/climb termination in `travelFallFlying` remains vanilla. `./gradlew build` passes.
 
 ## Known limitations / notes
 
