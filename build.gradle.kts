@@ -3,7 +3,7 @@ plugins {
     id("java")
 }
 
-group = "com.roadtoloop"
+group = "me.stellarletter"
 version = "0.1.0"
 base {
     archivesName = "roadtoloop"
