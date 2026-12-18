@@ -3,6 +3,7 @@ package com.roadtoloop.enchants;
 import com.roadtoloop.enchants.command.ModCommands;
 import com.roadtoloop.enchants.config.ModConfig;
 import com.roadtoloop.enchants.enchant.HomingHandler;
+import com.roadtoloop.enchants.expansion.ExpansionInventory;
 import com.roadtoloop.enchants.expansion.ExpansionStorage;
 import com.roadtoloop.enchants.network.CrimsonNetworking;
 import com.roadtoloop.enchants.shelf.ShelfEvents;
@@ -35,12 +36,19 @@ public final class RoadToLoopMod implements ModInitializer {
             }
         });
 
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-                CrimsonXpManager.refresh(handler.getPlayer()));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            ServerPlayer player = handler.getPlayer();
+            // Modded clients get the expansion slots appended to their own inventory menu; the
+            // fallback command/chest stays the only access path for clients without the mod.
+            ExpansionInventory.attachServerSlots(player);
+            CrimsonXpManager.refresh(player);
+        });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
                 ShelfEvents.forgetPlayer(handler.getPlayer()));
-        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) ->
-                CrimsonXpManager.refresh(newPlayer));
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+            ExpansionInventory.attachServerSlots(newPlayer);
+            CrimsonXpManager.refresh(newPlayer);
+        });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             HomingHandler.onServerTick(server);

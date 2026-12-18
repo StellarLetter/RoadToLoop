@@ -6,8 +6,6 @@
   "enchantment.roadtoloop.rally": "Rally",
   "enchantment.roadtoloop.rally.desc": "Reduces shield disable cooldown by 10% per level.",
   "item.roadtoloop.special_book": "Special Book",
-  "key.roadtoloop.backpack": "Open Expansion Backpack",
-  "key.categories.roadtoloop.controls": "朔望之路",
   "roadtoloop.enchant.crimson_requirement": "Crimson Level Requirement: %1$s",
   "roadtoloop.enchant.crimson_cost": "%1$s Crimson Levels",
   "roadtoloop.enchant.crimson_not_enough": "Requires %1$s crimson levels to use this special enchantment"
