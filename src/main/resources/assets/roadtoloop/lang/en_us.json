@@ -40,5 +40,9 @@
   "effect.roadtoloop.glow": "Glow",
   "effect.roadtoloop.mark": "Mark",
   "effect.roadtoloop.scales": "Scales",
-  "effect.roadtoloop.saturation": "Saturation"
+  "effect.roadtoloop.saturation": "Saturation",
+  "roadtoloop.cost.brand.line": "Brand %1$s",
+  "roadtoloop.cost.scorch.line": "Scorch %1$s",
+  "roadtoloop.cost.life_drain.trigger": "Life Drain: maximum health reduced by %1$s",
+  "roadtoloop.cost.forgetting_curse.sunrise": "At sunrise, all other players forgot everything about %1$s"
 }
