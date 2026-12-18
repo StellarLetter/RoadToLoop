@@ -20,14 +20,14 @@ Minecraft **26.4** Fabric mod implementing the special enchanting/crimson-experi
   - Invisibility is intentionally not implemented in this version.
 - **Crimson experience**
   - Separate level/progress pool per player with the vanilla XP curve.
-  - Extra vanilla `ExperienceOrb` entities are dropped on player death (fixed default 100 points, configurable). Any player can absorb them; absorption adds crimson XP and never feeds Mending or vanilla XP.
+  - On player death, all of the player's crimson XP (current level + progress converted to vanilla-curve points) is dropped as crimson orbs, and their crimson level/progress is cleared. Any player can absorb the orbs; absorption adds crimson XP and never feeds Mending or vanilla XP. `keepInventory` is respected unless `dropCrimsonOnKeepInventory` is enabled.
   - The custom crimson HUD bar is shown only after the player has absorbed crimson XP at least once. It is drawn directly **above the vanilla experience bar and below the health/food row** (5 px bar + 1 px gap). While it is shown, the health, food, armor, air and mount-health rows are pushed up by 6 px through Fabric's status-bar height registry (the held-item tooltip and overlay message follow the new stack height). After unlock the vanilla level number is shifted down 2 px and keeps being drawn on top of the crimson bar; the crimson level number is centred directly above the vanilla number (1 px gap), so the two numbers never overlap each other.
   - A special enchanting-table offer requires the displayed level (`costs[slot]`) as a crimson-level threshold and consumes `slot + 1` crimson levels (1/2/3) per use — the same amount vanilla actually deducts from ordinary levels. Normal level/lapis behavior remains vanilla.
   - With the client mod, a special offer row shows the crimson level requirement just left of the vanilla green requirement number and the crimson cost per use (1/2/3) beside the level icon on the left; its tooltip adds a crimson line in vanilla's `+ N级经验` style (`+ 3级猩红经验`), or a red crimson level requirement when the player lacks it. The option is greyed out and not clickable while the player lacks the required crimson level, mirroring vanilla's insufficient-level look. Vanilla/no-mod clients keep the vanilla display; the server still rejects the click.
   - For clients **without** the mod: a sidebar scoreboard objective displays crimson levels (only for no-mod players who have absorbed at least once); crimson orbs look like vanilla orbs, and the table's red-glyph effect is rendered as red dust particles.
 - **Special book and vanilla bookshelf**
   - Special book = vanilla `minecraft:book` with a `custom_data` marker and custom name, plus an animated red-glow model for modded clients. There is no planned acquisition method; use `/roadtoloop book` (admin).
-  - Right-clicking a vanilla bookshelf opens a single-bookshelf-slot UI. Modded clients get a compact screen with one centered shelf slot plus their inventory; clients without the mod get the one-row chest fallback with eight locked slots. The modded screen deliberately uses the existing chest menu type plus a post-open marker packet — registering a new menu type would be synced to all clients and would make vanilla/no-mod clients unable to join.
+  - Right-clicking a vanilla bookshelf opens a single-bookshelf-slot UI. Modded clients get a furnace-style screen: the vanilla furnace background, a 64x64 bookshelf panel in the upper area, one centered shelf slot, and the standard player inventory below. Clients without the mod get the one-row chest fallback with eight locked slots. The modded screen deliberately uses the existing chest menu type plus a post-open marker packet — registering a new menu type would be synced to all clients and would make vanilla/no-mod clients unable to join.
   - Up to 15 valid shelves count; special shelves are counted first (k = min(15, valid special shelves)).
   - At full 15 shelves, the third offer may be replaced/augmented by a special offer with probability `min(1, k/15 × maxSpecialChance)`. The trigger, candidate choice and level are deterministic from the enchanting seed, slot and k.
   - Candidate compatibility is enforced; conflicting vanilla concepts are removed from the offer. The clue always shows the special enchantment.
@@ -72,7 +72,6 @@ This copies the jar to `server/26.4-fabric-localtest/mods`. Nothing is deployed 
 | `maxSpecialChance` | `1.0` | `p = min(1, k/15 × this)` |
 | `specialSlot` | `2` | Offer slot eligible for special offers |
 | `specialLevelByK` | `true` | Scales the allowed special level with k |
-| `fixedCrimsonDrop` | `100` | Crimson points dropped on player death (value not yet specified by the user) |
 | `dropCrimsonOnKeepInventory` | `false` | Drop crimson orbs when `keepInventory` is on |
 | `scoreboardFallback` | `true` | Show the sidebar scoreboard to eligible no-mod clients |
 | `debug` | `false` | Registers the `/roadtoloop debug ...` test commands |
@@ -89,14 +88,17 @@ This copies the jar to `server/26.4-fabric-localtest/mods`. Nothing is deployed 
 
 Dedicated local Fabric 26.4 server on port 25568 plus a modded Fabric client and a client with only Fabric API (no roadtoloop):
 
-- A 15-shelf ring with 15 special books produced a guaranteed special offer (`costs[2] = 30`); clicking it gave a Diamond Sword with **Sharpness IX**, Looting II, Unbreaking III. Crimson XP went from 100 to 70 (old rule: fee = displayed level cost 30 — superseded by the rule below).
+- A 15-shelf ring with 15 special books produced a guaranteed special offer (`costs[2] = 30`) and applied the special enchantment. Under the current rule the displayed level is the crimson threshold and each use consumes `slot + 1` crimson levels; the crimson-gating test below verified the charge (30 → 27).
 - Crimson gating (isolated Fabric 26.4 server on port 25579 + modded client, zh_cn, 15 special shelves, special offer `costs[2] = 30`): the third row showed the crimson requirement `30` left of the vanilla green requirement `30` and the per-use crimson cost `3` beside the left level icon; with crimson level 5 the row was greyed out exactly like vanilla's insufficient-level state (disabled slot/level sprites, not clickable) and the tooltip showed `猩红等级要求：30` in red; at crimson level 30 the row became active with the crimson numbers in crimson colour and the tooltip listed `花费：3颗青金石`, `+ 3级经验`, `+ 3级猩红经验`. Server-side debug click at crimson level 30 returned `true`, crimson went 30 → 27 and vanilla levels 100 → 97 (3 levels); at crimson level 3 a click returned `false` with no charge.
 - A normal slot click worked without crimson cost.
 - Crimson orb pickup added 100 points to the crimson pool (`70 级 → 70 级 21%`).
 - Expansion II gave capacity 6; stored items were shown; removing the chestplate dropped overflow items and displayed capacity 0.
 - A no-mod client joined without error; no custom payload was sent. Its crimson score was visible in the server objective and viewer team for no-mod players.
-- Shelf UI: the modded client displayed the compact one-slot screen (single centered slot with the special book plus player inventory), while the client with only Fabric API displayed the vanilla one-row chest screen. Both were opened on the same server; the no-mod client was not affected by the custom menu type because none was registered.
-- Client startup loaded the roadtoloop resource pack and all mixins without errors.
+- Unlock at pickup: with the absorbed flag cleared, admin `xp set 10` kept it false; picking up a 10-point crimson orb changed it to true and advanced the level/progress.
+- Death drop: a level-3 (27-point) player's crimson data went to 0 on death; after force-loading the test chunk, the dropped crimson orb was present with Value 27.
+- Furnace-style shelf UI: the modded client showed the upper bookshelf panel and single shelf slot, with the vanilla player inventory below; the client with only Fabric API showed the vanilla one-row chest screen. Both were opened on the same server; the no-mod client was not affected by the custom menu type because none was registered.
+- Client startup loaded the roadtoloop resource pack and all mixins without errors, including the crimson-gating tooltip/button mixins.
+- All mod IDs, namespaces, commands, configuration/asset paths and class names were synchronized to `roadtoloop`. This is a breaking data change: old `cosmosench`/`syzygypath` world data is not migrated.
 
 ## Known limitations / notes
 

@@ -1,0 +1,67 @@
+package com.roadtoloop.enchants.table;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.enchantment.Enchantment;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Vanilla enchantments that can receive levels above their vanilla maximum through special offers.
+ * Max levels come from the handwritten design sheet, including the user's V-VII clarification for group A.
+ */
+public final class AscensionTable {
+    private static final Map<ResourceKey<Enchantment>, Integer> TARGETS;
+    public static final String[] CUSTOM_ENCHANTMENTS = {"expansion", "homing", "rally"};
+
+    static {
+        Map<ResourceKey<Enchantment>, Integer> map = new LinkedHashMap<>();
+        // A: IV -> VII (V-VII)
+        put(map, "blast_protection", 7);
+        put(map, "projectile_protection", 7);
+        put(map, "protection", 7);
+        put(map, "feather_falling", 7);
+        put(map, "breach", 7);
+        put(map, "piercing", 7);
+        // B: II -> V
+        put(map, "fire_aspect", 5);
+        put(map, "punch", 5);
+        put(map, "knockback", 5);
+        // C: III -> V
+        put(map, "looting", 5);
+        put(map, "lunge", 5);
+        put(map, "quick_charge", 5);
+        put(map, "riptide", 5);
+        put(map, "unbreaking", 5);
+        put(map, "sweeping_edge", 5);
+        // D: V -> VII
+        put(map, "density", 7);
+        put(map, "efficiency", 7);
+        put(map, "smite", 7);
+        // E: V -> IX
+        put(map, "sharpness", 9);
+        put(map, "power", 9);
+        // F: I -> III
+        put(map, "multishot", 3);
+        put(map, "flame", 3);
+        TARGETS = Collections.unmodifiableMap(map);
+    }
+
+    private AscensionTable() {
+    }
+
+    private static void put(Map<ResourceKey<Enchantment>, Integer> map, String path, int maxLevel) {
+        map.put(ResourceKey.create(Registries.ENCHANTMENT, Identifier.withDefaultNamespace(path)), maxLevel);
+    }
+
+    public static Map<ResourceKey<Enchantment>, Integer> targets() {
+        return TARGETS;
+    }
+
+    public static Integer targetMax(ResourceKey<Enchantment> key) {
+        return TARGETS.get(key);
+    }
+}

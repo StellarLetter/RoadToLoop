@@ -3,10 +3,10 @@ plugins {
     id("java")
 }
 
-group = "com.cosmos"
+group = "com.roadtoloop"
 version = "0.1.0"
 base {
-    archivesName = "cosmosench"
+    archivesName = "roadtoloop"
 }
 
 fun prop(name: String): String =

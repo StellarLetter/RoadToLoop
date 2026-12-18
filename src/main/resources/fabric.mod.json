@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "id": "cosmosench",
+  "id": "roadtoloop",
   "version": "${version}",
-  "name": "Cosmos Enchant",
+  "name": "朔望之路",
   "description": "特殊附魔、特殊书架与猩红经验体系（兼容无 mod 客户端）。",
   "authors": ["cosmos"],
   "contact": {},
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": ["com.cosmos.enchants.CosmosEnchantMod"],
-    "client": ["com.cosmos.enchants.client.CosmosEnchantClient"]
+    "main": ["com.roadtoloop.enchants.RoadToLoopMod"],
+    "client": ["com.roadtoloop.enchants.client.RoadToLoopClient"]
   },
-  "mixins": ["cosmosench.mixins.json"],
+  "mixins": ["roadtoloop.mixins.json"],
   "depends": {
     "fabricloader": ">=0.20.1",
     "fabric-api": "*",

@@ -1,0 +1,23 @@
+{
+  "description": {
+    "translate": "enchantment.roadtoloop.homing",
+    "fallback": "追踪"
+  },
+  "supported_items": "#roadtoloop:enchantable/homing",
+  "primary_items": "#roadtoloop:enchantable/homing",
+  "max_level": 3,
+  "weight": 2,
+  "min_cost": {
+    "base": 20,
+    "per_level_above_first": 10
+  },
+  "max_cost": {
+    "base": 50,
+    "per_level_above_first": 10
+  },
+  "anvil_cost": 4,
+  "slots": [
+    "mainhand"
+  ],
+  "effects": {}
+}

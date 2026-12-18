@@ -5,7 +5,7 @@
     "component": "minecraft:custom_data",
     "on_true": {
       "type": "minecraft:model",
-      "model": "cosmosench:item/special_book"
+      "model": "roadtoloop:item/special_book"
     },
     "on_false": {
       "type": "minecraft:model",

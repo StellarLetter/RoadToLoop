@@ -6,4 +6,4 @@ pluginManagement {
     }
 }
 
-rootProject.name = "cosmosench"
+rootProject.name = "roadtoloop"
