@@ -27,6 +27,15 @@ public final class ModConfig {
     /** Whether the extra crimson orbs drop when keepInventory is on. */
     public static boolean dropCrimsonOnKeepInventory = false;
     public static boolean scoreboardFallback = true;
+    /** 念力药水增加的方块 / 实体触及距离（格）。 */
+    public static double reachBonusBlock = 2.0D;
+    public static double reachBonusEntity = 2.0D;
+    /** 危险药水：每个区块额外增加的自然刷怪尝试次数。 */
+    public static int dangerExtraSpawnAttempts = 2;
+    /** 和平药水：刷怪尝试被跳过的概率（0~1）。 */
+    public static double peaceSpawnReduction = 0.75D;
+    /** 没装模组的客户端用计分板显示自定义药水效果。 */
+    public static boolean potionScoreboardFallback = true;
     public static boolean debug = false;
 
     private ModConfig() {
@@ -50,6 +59,11 @@ public final class ModConfig {
         specialLevelByK = readBoolean("specialLevelByK", specialLevelByK);
         dropCrimsonOnKeepInventory = readBoolean("dropCrimsonOnKeepInventory", dropCrimsonOnKeepInventory);
         scoreboardFallback = readBoolean("scoreboardFallback", scoreboardFallback);
+        reachBonusBlock = Math.max(0.0D, readDouble("reachBonusBlock", reachBonusBlock));
+        reachBonusEntity = Math.max(0.0D, readDouble("reachBonusEntity", reachBonusEntity));
+        dangerExtraSpawnAttempts = Math.max(0, readInt("dangerExtraSpawnAttempts", dangerExtraSpawnAttempts));
+        peaceSpawnReduction = Math.clamp(readDouble("peaceSpawnReduction", peaceSpawnReduction), 0.0D, 1.0D);
+        potionScoreboardFallback = readBoolean("potionScoreboardFallback", potionScoreboardFallback);
         debug = readBoolean("debug", debug);
     }
 
@@ -59,6 +73,11 @@ public final class ModConfig {
         properties.setProperty("specialLevelByK", Boolean.toString(specialLevelByK));
         properties.setProperty("dropCrimsonOnKeepInventory", Boolean.toString(dropCrimsonOnKeepInventory));
         properties.setProperty("scoreboardFallback", Boolean.toString(scoreboardFallback));
+        properties.setProperty("reachBonusBlock", Double.toString(reachBonusBlock));
+        properties.setProperty("reachBonusEntity", Double.toString(reachBonusEntity));
+        properties.setProperty("dangerExtraSpawnAttempts", Integer.toString(dangerExtraSpawnAttempts));
+        properties.setProperty("peaceSpawnReduction", Double.toString(peaceSpawnReduction));
+        properties.setProperty("potionScoreboardFallback", Boolean.toString(potionScoreboardFallback));
         properties.setProperty("debug", Boolean.toString(debug));
         try {
             if (path != null) {

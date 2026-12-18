@@ -1,0 +1,41 @@
+{
+  "input": {
+    "item": "minecraft:splash_potion",
+    "potion_contents": {
+      "effects": {
+        "contains": [
+          {
+            "minecraft:saturation": {
+              "amplifier": 19,
+              "duration": 1
+            }
+          }
+        ],
+        "size": 1
+      }
+    }
+  },
+  "output": {
+    "components": {
+      "minecraft:custom_name": {
+        "fallback": "滞留型饱和药水",
+        "translate": "item.roadtoloop.potion.saturation.lingering"
+      },
+      "minecraft:potion_contents": {
+        "custom_color": 4294288931,
+        "custom_effects": [
+          {
+            "amplifier": 19,
+            "duration": 1,
+            "id": "minecraft:saturation"
+          }
+        ]
+      }
+    },
+    "id": "minecraft:lingering_potion"
+  },
+  "reagent": {
+    "item": "minecraft:dragon_breath"
+  },
+  "type": "minecraft:brewing"
+}

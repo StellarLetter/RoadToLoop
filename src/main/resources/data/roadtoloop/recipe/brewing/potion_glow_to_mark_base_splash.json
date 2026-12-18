@@ -1,0 +1,50 @@
+{
+  "input": {
+    "item": "minecraft:splash_potion",
+    "potion_contents": {
+      "effects": {
+        "contains": [
+          {
+            "minecraft:luck": {
+              "amplifier": 4,
+              "duration": 3600
+            }
+          },
+          {
+            "minecraft:glowing": {
+              "amplifier": 0,
+              "duration": 3600
+            }
+          }
+        ],
+        "size": 2
+      }
+    }
+  },
+  "output": {
+    "components": {
+      "minecraft:custom_name": {
+        "fallback": "喷溅型标记药水",
+        "translate": "item.roadtoloop.potion.mark.splash"
+      },
+      "minecraft:potion_contents": {
+        "custom_color": 4288506879,
+        "custom_effects": [
+          {
+            "ambient": false,
+            "amplifier": 5,
+            "duration": 1800,
+            "id": "minecraft:luck",
+            "show_icon": false,
+            "show_particles": false
+          }
+        ]
+      }
+    },
+    "id": "minecraft:splash_potion"
+  },
+  "reagent": {
+    "item": "minecraft:fermented_spider_eye"
+  },
+  "type": "minecraft:brewing"
+}

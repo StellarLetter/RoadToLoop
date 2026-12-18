@@ -1,0 +1,34 @@
+{
+  "input": {
+    "item": "minecraft:potion",
+    "potion_contents": {
+      "potions": "minecraft:awkward"
+    }
+  },
+  "output": {
+    "components": {
+      "minecraft:custom_name": {
+        "fallback": "标记药水",
+        "translate": "item.roadtoloop.potion.mark"
+      },
+      "minecraft:potion_contents": {
+        "custom_color": 4288506879,
+        "custom_effects": [
+          {
+            "ambient": false,
+            "amplifier": 5,
+            "duration": 1800,
+            "id": "minecraft:luck",
+            "show_icon": false,
+            "show_particles": false
+          }
+        ]
+      }
+    },
+    "id": "minecraft:potion"
+  },
+  "reagent": {
+    "item": "minecraft:glow_ink_sac"
+  },
+  "type": "minecraft:brewing"
+}

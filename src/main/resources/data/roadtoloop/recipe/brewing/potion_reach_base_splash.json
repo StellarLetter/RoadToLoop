@@ -1,0 +1,44 @@
+{
+  "input": {
+    "item": "minecraft:potion",
+    "potion_contents": {
+      "effects": {
+        "contains": [
+          {
+            "minecraft:luck": {
+              "amplifier": 0,
+              "duration": 1800
+            }
+          }
+        ],
+        "size": 1
+      }
+    }
+  },
+  "output": {
+    "components": {
+      "minecraft:custom_name": {
+        "fallback": "喷溅型念力药水",
+        "translate": "item.roadtoloop.potion.reach.splash"
+      },
+      "minecraft:potion_contents": {
+        "custom_color": 4282370024,
+        "custom_effects": [
+          {
+            "ambient": false,
+            "amplifier": 0,
+            "duration": 1800,
+            "id": "minecraft:luck",
+            "show_icon": false,
+            "show_particles": false
+          }
+        ]
+      }
+    },
+    "id": "minecraft:splash_potion"
+  },
+  "reagent": {
+    "item": "minecraft:gunpowder"
+  },
+  "type": "minecraft:brewing"
+}

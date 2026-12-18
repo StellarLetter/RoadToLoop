@@ -1,6 +1,12 @@
 package me.stellarletter.enchants.command;
 
 import me.stellarletter.enchants.config.ModConfig;
+import me.stellarletter.enchants.potion.ModPotions;
+import me.stellarletter.enchants.potion.PotionForm;
+import me.stellarletter.enchants.potion.PotionKind;
+import me.stellarletter.enchants.potion.PotionStatusData;
+import me.stellarletter.enchants.potion.PotionStatusManager;
+import me.stellarletter.enchants.potion.PotionVersion;
 import me.stellarletter.enchants.shelf.SpecialBook;
 import me.stellarletter.enchants.xp.CrimsonXpData;
 import me.stellarletter.enchants.xp.CrimsonXpManager;
@@ -13,6 +19,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -64,6 +71,34 @@ public final class ModCommands {
                         .then(Commands.argument("player", EntityArgument.player())
                                 .executes(ctx -> unlock(ctx, EntityArgument.getPlayer(ctx, "player"))))));
 
+        root.then(Commands.literal("potion").requires(ADMIN_CHECK)
+                .then(Commands.literal("give")
+                        .then(Commands.argument("kind", StringArgument.word())
+                                .executes(ctx -> givePotion(ctx, ctx.getSource().getPlayerOrException(),
+                                        StringArgument.getString(ctx, "kind"), "base", "potion"))
+                                .then(Commands.argument("version", StringArgument.word())
+                                        .executes(ctx -> givePotion(ctx, ctx.getSource().getPlayerOrException(),
+                                                StringArgument.getString(ctx, "kind"),
+                                                StringArgument.getString(ctx, "version"), "potion"))
+                                        .then(Commands.argument("form", StringArgument.word())
+                                                .executes(ctx -> givePotion(ctx, ctx.getSource().getPlayerOrException(),
+                                                        StringArgument.getString(ctx, "kind"),
+                                                        StringArgument.getString(ctx, "version"),
+                                                        StringArgument.getString(ctx, "form")))
+                                                .then(Commands.argument("player", EntityArgument.player())
+                                                        .executes(ctx -> givePotion(ctx, EntityArgument.getPlayer(ctx, "player"),
+                                                                StringArgument.getString(ctx, "kind"),
+                                                                StringArgument.getString(ctx, "version"),
+                                                                StringArgument.getString(ctx, "form"))))))))
+                .then(Commands.literal("status")
+                        .executes(ctx -> potionStatus(ctx, ctx.getSource().getPlayerOrException()))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(ctx -> potionStatus(ctx, EntityArgument.getPlayer(ctx, "player")))))
+                .then(Commands.literal("clear")
+                        .executes(ctx -> clearPotions(ctx, ctx.getSource().getPlayerOrException()))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(ctx -> clearPotions(ctx, EntityArgument.getPlayer(ctx, "player"))))));
+
         root.then(Commands.literal("reload")
                 .requires(ADMIN_CHECK)
                 .executes(ctx -> {
@@ -85,6 +120,67 @@ public final class ModCommands {
             target.spawnAtLocation(target.level(), stack);
         }
         ctx.getSource().sendSuccess(() -> Component.literal("已给予 " + target.getGameProfile().name() + " 特殊书"), false);
+        return 1;
+    }
+
+    private static int givePotion(
+            CommandContext<CommandSourceStack> ctx, ServerPlayer target, String kindArg, String versionArg, String formArg) {
+        PotionKind kind = PotionKind.byId(kindArg);
+        if (kind == null) {
+            ctx.getSource().sendFailure(Component.literal("未知的药水种类：" + kindArg));
+            return 0;
+        }
+        PotionVersion version;
+        try {
+            version = PotionVersion.valueOf(versionArg.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            ctx.getSource().sendFailure(Component.literal("未知的等级（base/long/strong）：" + versionArg));
+            return 0;
+        }
+        if (!kind.supports(version)) {
+            ctx.getSource().sendFailure(Component.literal(kind.zhName() + "药水不支持 " + versionArg + " 等级"));
+            return 0;
+        }
+        PotionForm form = switch (formArg.toLowerCase()) {
+            case "potion", "drink" -> PotionForm.POTION;
+            case "splash" -> PotionForm.SPLASH;
+            case "lingering" -> PotionForm.LINGERING;
+            default -> null;
+        };
+        if (form == null) {
+            ctx.getSource().sendFailure(Component.literal("未知的形态（potion/splash/lingering）：" + formArg));
+            return 0;
+        }
+        ItemStack stack = ModPotions.create(kind, version, form);
+        if (!target.getInventory().add(stack)) {
+            target.spawnAtLocation(target.level(), stack);
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                "已给予 " + target.getGameProfile().name() + " " + kind.id() + "/" + versionArg + "/" + formArg), false);
+        return 1;
+    }
+
+    private static int potionStatus(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
+        PotionStatusData data = PotionStatusManager.get(target);
+        StringBuilder builder = new StringBuilder(target.getGameProfile().name() + " 的自定义药水状态：");
+        boolean any = false;
+        for (PotionKind kind : PotionKind.values()) {
+            int ticks = data.remaining(kind);
+            if (ticks > 0) {
+                any = true;
+                builder.append(' ').append(kind.id()).append('=').append(ticks).append("刻");
+            }
+        }
+        if (!any) {
+            builder.append("无");
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(builder.toString()), false);
+        return 1;
+    }
+
+    private static int clearPotions(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
+        PotionStatusManager.clearAll(target);
+        ctx.getSource().sendSuccess(() -> Component.literal("已清除 " + target.getGameProfile().name() + " 的自定义药水状态"), false);
         return 1;
     }
 
