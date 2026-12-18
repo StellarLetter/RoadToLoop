@@ -11,4 +11,7 @@ public interface AbstractContainerScreenAccessor {
 
     @Accessor("topPos")
     int roadtoloop$topPos();
+
+    @Accessor("imageWidth")
+    int roadtoloop$imageWidth();
 }

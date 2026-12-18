@@ -2,8 +2,11 @@ package me.stellarletter.enchants.client;
 
 import me.stellarletter.enchants.ModInfo;
 import me.stellarletter.enchants.network.CrimsonSyncPayload;
+import me.stellarletter.enchants.network.PotionStatusPayload;
 import me.stellarletter.enchants.network.ShelfUiPayload;
 import me.stellarletter.enchants.network.SpecialShelvesPayload;
+import me.stellarletter.enchants.potion.PotionKind;
+import me.stellarletter.enchants.potion.PotionStatusManager;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -20,9 +23,16 @@ public final class RoadToLoopClient implements ClientModInitializer {
                 context.client().execute(() -> ClientCrimsonState.set(payload)));
         ClientPlayNetworking.registerGlobalReceiver(SpecialShelvesPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> ClientShelfState.setShelves(payload.shelves())));
+        ClientPlayNetworking.registerGlobalReceiver(PotionStatusPayload.TYPE, (payload, context) ->
+                context.client().execute(() -> ClientPotionState.set(payload)));
+        // 伪翼药水在客户端的滑翔判定读取服务端同步下来的状态。
+        PotionStatusManager.setClientFakeWingsCheck(() -> ClientPotionState.has(PotionKind.FAKE_WINGS));
         // Glyph colours are world-space; drop the last server's shelf set when leaving so it cannot
         // leak into another world that happens to have a table at the same coordinates.
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientShelfState.clear());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            ClientShelfState.clear();
+            ClientPotionState.clear();
+        });
         ClientPlayNetworking.registerGlobalReceiver(ShelfUiPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> {
                     var client = context.client();
@@ -39,6 +49,9 @@ public final class RoadToLoopClient implements ClientModInitializer {
         // The crimson bar sits directly above the vanilla experience bar. Attaching it after the
         // vanilla info bar (and before the experience-level layer) means the vanilla level number
         // is drawn on top of the crimson bar, while our own element stays visible beneath it.
+        // 自定义药水状态的图标接在原版效果图标之后。
+        HudElementRegistry.attachElementAfter(VanillaHudElements.MOB_EFFECTS,
+                ModInfo.id("potion_effects_hud"), new PotionEffectsHud());
         var crimsonHudId = ModInfo.id("crimson_hud");
         HudElementRegistry.attachElementAfter(VanillaHudElements.INFO_BAR, crimsonHudId, new CrimsonHud());
         // Reserve the crimson bar's height as a status bar on both sides. Once the player has

@@ -9,18 +9,27 @@
     "EnchantmentFullnameMixin",
     "EnchantmentMenuMixin",
     "ExperienceOrbMixin",
+    "FireworkRocketEntityMixin",
     "InventoryMenuMixin",
-    "PlayerBlockUsingItemMixin"
+    "LivingEntityAddEffectMixin",
+    "LivingEntityClearEffectsMixin",
+    "LivingEntityFallFlyingMixin",
+    "MobFinalizeSpawnMixin",
+    "NaturalSpawnerMixin",
+    "PlayerBlockUsingItemMixin",
+    "PlayerCanGlideMixin"
   ],
   "client": [
     "AbstractContainerScreenAccessor",
     "AbstractContainerScreenExpansionMixin",
+    "EffectsInInventoryPotionMixin",
     "EnchantParticleProviderMixin",
     "EnchantmentOptionButtonMixin",
     "EnchantmentScreenMixin",
     "ExperienceOrbRendererMixin",
     "InventoryMenuClientMixin",
-    "InventoryScreenExpansionMixin"
+    "InventoryScreenExpansionMixin",
+    "PotionContentsTooltipMixin"
   ],
   "injectors": {
     "defaultRequire": 1

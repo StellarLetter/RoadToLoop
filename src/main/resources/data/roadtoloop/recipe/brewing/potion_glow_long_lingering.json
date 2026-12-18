@@ -1,0 +1,54 @@
+{
+  "input": {
+    "item": "minecraft:splash_potion",
+    "potion_contents": {
+      "effects": {
+        "contains": [
+          {
+            "minecraft:luck": {
+              "amplifier": 4,
+              "duration": 9600
+            }
+          },
+          {
+            "minecraft:glowing": {
+              "amplifier": 0,
+              "duration": 9600
+            }
+          }
+        ],
+        "size": 2
+      }
+    }
+  },
+  "output": {
+    "components": {
+      "minecraft:custom_name": {
+        "fallback": "滞留型发光药水",
+        "translate": "item.roadtoloop.potion.glow.lingering"
+      },
+      "minecraft:potion_contents": {
+        "custom_color": 4294959206,
+        "custom_effects": [
+          {
+            "ambient": false,
+            "amplifier": 4,
+            "duration": 9600,
+            "id": "minecraft:luck",
+            "show_icon": false,
+            "show_particles": false
+          },
+          {
+            "duration": 9600,
+            "id": "minecraft:glowing"
+          }
+        ]
+      }
+    },
+    "id": "minecraft:lingering_potion"
+  },
+  "reagent": {
+    "item": "minecraft:dragon_breath"
+  },
+  "type": "minecraft:brewing"
+}

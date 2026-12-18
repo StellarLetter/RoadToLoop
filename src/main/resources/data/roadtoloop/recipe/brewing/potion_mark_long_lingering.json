@@ -1,0 +1,44 @@
+{
+  "input": {
+    "item": "minecraft:splash_potion",
+    "potion_contents": {
+      "effects": {
+        "contains": [
+          {
+            "minecraft:luck": {
+              "amplifier": 5,
+              "duration": 4200
+            }
+          }
+        ],
+        "size": 1
+      }
+    }
+  },
+  "output": {
+    "components": {
+      "minecraft:custom_name": {
+        "fallback": "滞留型标记药水",
+        "translate": "item.roadtoloop.potion.mark.lingering"
+      },
+      "minecraft:potion_contents": {
+        "custom_color": 4288506879,
+        "custom_effects": [
+          {
+            "ambient": false,
+            "amplifier": 5,
+            "duration": 4200,
+            "id": "minecraft:luck",
+            "show_icon": false,
+            "show_particles": false
+          }
+        ]
+      }
+    },
+    "id": "minecraft:lingering_potion"
+  },
+  "reagent": {
+    "item": "minecraft:dragon_breath"
+  },
+  "type": "minecraft:brewing"
+}
