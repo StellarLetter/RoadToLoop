@@ -5,15 +5,21 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "AbstractArrowMixin",
+    "AbstractContainerMenuInvoker",
     "EnchantmentMenuMixin",
     "ExperienceOrbMixin",
+    "InventoryMenuMixin",
     "PlayerBlockUsingItemMixin"
   ],
   "client": [
+    "AbstractContainerScreenAccessor",
+    "AbstractContainerScreenExpansionMixin",
     "EnchantParticleProviderMixin",
     "EnchantmentOptionButtonMixin",
     "EnchantmentScreenMixin",
-    "ExperienceOrbRendererMixin"
+    "ExperienceOrbRendererMixin",
+    "InventoryMenuClientMixin",
+    "InventoryScreenExpansionMixin"
   ],
   "injectors": {
     "defaultRequire": 1

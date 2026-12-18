@@ -1,12 +1,10 @@
 package com.roadtoloop.enchants.expansion;
 
 import com.roadtoloop.enchants.ModInfo;
-import com.roadtoloop.enchants.enchant.EnchantmentUtil;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.gamerules.GameRules;
 
@@ -29,9 +27,7 @@ public final class ExpansionStorage {
     }
 
     public static int capacity(ServerPlayer player) {
-        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
-        int level = EnchantmentUtil.level(player.level(), chest, ModInfo.enchantment("expansion"));
-        return Math.min(ExpansionData.SIZE, Math.max(0, level) * 3);
+        return ExpansionInventory.capacity(player);
     }
 
     public static ItemStack getItem(ServerPlayer player, int slot) {

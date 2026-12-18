@@ -6,8 +6,6 @@
   "enchantment.roadtoloop.rally": "重振",
   "enchantment.roadtoloop.rally.desc": "每级减少 10% 盾牌被破后的冷却时间。",
   "item.roadtoloop.special_book": "特殊书",
-  "key.roadtoloop.backpack": "打开扩容背包",
-  "key.categories.roadtoloop.controls": "朔望之路",
   "roadtoloop.enchant.crimson_requirement": "猩红等级要求：%1$s",
   "roadtoloop.enchant.crimson_cost": "+ %1$s级猩红经验",
   "roadtoloop.enchant.crimson_not_enough": "需要 %1$s 级猩红经验才能使用特殊附魔"

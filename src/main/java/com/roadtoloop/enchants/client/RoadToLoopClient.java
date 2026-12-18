@@ -4,22 +4,16 @@ import com.roadtoloop.enchants.ModInfo;
 import com.roadtoloop.enchants.network.CrimsonSyncPayload;
 import com.roadtoloop.enchants.network.ShelfUiPayload;
 import com.roadtoloop.enchants.network.SpecialShelvesPayload;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudStatusBarHeightRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.ChestMenu;
 
 public final class RoadToLoopClient implements ClientModInitializer {
-    private static KeyMapping backpackKey;
-
     @Override
     public void onInitializeClient() {
         ClientPlayNetworking.registerGlobalReceiver(CrimsonSyncPayload.TYPE, (payload, context) ->
@@ -68,19 +62,8 @@ public final class RoadToLoopClient implements ClientModInitializer {
             }
         });
 
-        KeyMapping.Category category = KeyMapping.Category.register(ModInfo.id("controls"));
-        backpackKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.roadtoloop.backpack",
-                InputConstants.Type.KEYBOARD,
-                66,
-                category
-        ));
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (backpackKey.consumeClick()) {
-                if (client.player != null && client.player.connection != null) {
-                    client.player.connection.sendCommand("roadtoloop backpack");
-                }
-            }
-        });
+        // The expansion backpack is shown inside the vanilla inventory screen (the slots are
+        // appended to the player's own InventoryMenu), so no key binding is needed any more.
+        // Keep /roadtoloop backpack as the chest-shaped fallback for clients without the mod.
     }
 }

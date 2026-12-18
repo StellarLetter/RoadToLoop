@@ -15,6 +15,7 @@ Minecraft **26.4** Fabric mod implementing the special enchanting/crimson-experi
   - Implementation: vanilla `max_level` is not changed. Special offers write an above-max level directly into the item's enchantment component (`ItemEnchantments.Mutable.upgrade` only clamps to 255). Vanilla enchanting table generation never sees these levels.
 - **New custom enchantments** (data-driven JSON):
   - Expansion `roadtoloop:expansion` — chestplate, levels I–III, +3/+6/+9 extra inventory slots.
+  - Expansion backpack UI: with the client mod, the expansion slots are drawn directly **to the right of the vanilla inventory screen** as a 3-column grid whose height matches the current capacity exactly (3/6/9 slots; nothing is shown at capacity 0). The slots belong to the player's own inventory menu (container id 0), so picking up, placing and shift-clicking out use the normal inventory interactions. The server appends those extra menu slots only for clients that registered the mod's channel; clients without the mod keep the vanilla 46-slot inventory menu and the `/roadtoloop backpack` chest-shaped fallback. The old **B** key binding for the separate backpack window is removed.
   - Homing `roadtoloop:homing` — bow/crossbow, levels I–III. When a player starts drawing, the mod locks the legal target with the smallest crosshair offset (within the level's range and initial half-angle). The lock survives turning during the draw (checked against the player view) and is inherited by arrows fired from that draw (then checked against the arrow velocity). The lock is dropped if the target becomes invalid, exceeds 1.5 × range, or the angle exceeds the level's half-angle (20°/25°/30°). Steering uses a PID controller on the angular error with a 60°/s output limit (3°/tick); the target's movement is lightly led. There is no line-of-sight check or obstacle avoidance: an arrow aims at a wall and collides if the target is behind it.
   - Rally `roadtoloop:rally` — shield, levels I–III, disable cooldown ×0.9/×0.8/×0.7.
   - Invisibility is intentionally not implemented in this version.
@@ -37,7 +38,7 @@ Minecraft **26.4** Fabric mod implementing the special enchanting/crimson-experi
 
 - The mod is installed on both sides. Vanilla-client players can join and play; custom payloads are sent only when the client registered the channels.
 - No new shared-registry items, blocks or entities are added. The special book is a vanilla book and the crimson orb is a vanilla `ExperienceOrb`.
-- Client-only features: crimson HUD, custom keybind (default **B** opens the expansion backpack via `/roadtoloop backpack`), special book model, crimson orb renderer, red glyph particle tinting.
+- Client-only features: crimson HUD, the expansion area inside the inventory screen (client-side rendering plus client-side display slots appended to the player's own inventory menu; the server appends matching slots only for modded clients), special book model, crimson orb renderer, red glyph particle tinting.
 
 ## Build
 
@@ -79,7 +80,7 @@ This copies the jar to `server/26.4-fabric-localtest/mods`. Nothing is deployed 
 ## Commands
 
 - `/roadtoloop book [player]` — give a special book (OP).
-- `/roadtoloop backpack` — open the expansion backpack (all players; default client key **B** for modded clients).
+- `/roadtoloop backpack` — open the chest-shaped expansion fallback (all players; intended for clients without the mod — modded clients use the inventory screen instead).
 - `/roadtoloop xp get [player]`, `xp add <points> [player]`, `xp set <level> [player]`, `xp unlock [player]` — OP.
 - `/roadtoloop reload` — reload config (OP).
 - With `debug=true`, OP-only `/roadtoloop debug ...` commands: `putbook`, `scan`, `openenchant`, `openshelf`, `setitem`, `click`, `state`, `dropcrimson`, `expset`, `expinfo`.
@@ -99,10 +100,12 @@ Dedicated local Fabric 26.4 server on port 25568 plus a modded Fabric client and
 - Furnace-style shelf UI: the modded client showed the upper bookshelf panel and single shelf slot, with the vanilla player inventory below; the client with only Fabric API showed the vanilla one-row chest screen. Both were opened on the same server; the no-mod client was not affected by the custom menu type because none was registered.
 - Client startup loaded the roadtoloop resource pack and all mixins without errors, including the crimson-gating tooltip/button mixins.
 - Per-shelf glyph colouring (isolated Fabric 26.4 server on port 25568 + modded client, shelf ring around an enchanting table): with only the shelf at `(0, 100, 2)` holding a special book and the other ring shelves ordinary, vanilla glyph particles were visible in the world with the enchanting-table screen **closed**; glyphs from the special shelf were red while glyphs from the ordinary shelves stayed white. The server sends the nearby special-shelf positions every scan when they change and no longer requires the player to have the table menu open. Unit tests cover the glyph-source calculation (including vanilla's float boundary rounding) and per-shelf matching.
+- Expansion area inside the inventory screen (isolated Fabric 26.4 server on port 25581 + modded dev client + a Fabric-API-only client): the modded client showed the expansion area to the right of the vanilla inventory window with 3×3 slots at Expansion III, 3×2 at II and 3×1 at I; removing the chestplate hid the area (and the stored stack dropped / was picked up again), re-equipping restored it, and the area was still present after respawn. The no-mod client joined with an Expansion III chestplate without errors, kept its vanilla inventory screen (no expansion area) and used `/roadtoloop backpack` as the chest-shaped fallback. `./gradlew build` passes with the new layout/slot unit tests.
 - All mod IDs, namespaces, commands, configuration/asset paths and class names were synchronized to `roadtoloop`. This is a breaking data change: old `cosmosench`/`syzygypath` world data is not migrated.
 
 ## Known limitations / notes
 
+- The expansion area is drawn on the survival inventory screen only. Creative mode uses `CreativeModeInventoryScreen`, which is not extended; creative players can still use `/roadtoloop backpack`. Shift-clicking from the main inventory keeps the vanilla quick-move rules and does not move items into the expansion slots (shift-clicking an expansion slot moves items back to the main inventory).
 - In 26.4 the vanilla enchanting click deducts a number of **ordinary levels equal to `slot + 1`** (observed: displayed cost 30 → ordinary XP level 100 → 97), not the displayed `costs[slot]`. This mod does not alter vanilla behavior; the crimson fee matches that actual per-use amount (1/2/3 crimson levels), while the displayed number is the crimson-level threshold for enabling the offer.
 - The modded shelf screen still syncs through the vanilla chest menu and hides the eight unused container slots; the item-placement restrictions remain enforced server-side. A single shared menu type is intentionally not registered because menu types are synced and would break no-mod client compatibility.
 - Special book acquisition, invisibility, and final balance numbers remain intentionally deferred.
