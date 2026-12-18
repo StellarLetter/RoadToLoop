@@ -9,8 +9,8 @@
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": ["com.roadtoloop.enchants.RoadToLoopMod"],
-    "client": ["com.roadtoloop.enchants.client.RoadToLoopClient"]
+    "main": ["me.stellarletter.enchants.RoadToLoopMod"],
+    "client": ["me.stellarletter.enchants.client.RoadToLoopClient"]
   },
   "mixins": ["roadtoloop.mixins.json"],
   "depends": {

@@ -8,13 +8,13 @@
 
 | 项 | 值 |
 |---|---|
-| 仓库根 | `mods/SpecialEnchant`（独立 git 仓库，非 SMP 子模块），包名 `com.roadtoloop.enchants`，mod id `roadtoloop` |
+| 仓库根 | `mods/SpecialEnchant`（独立 git 仓库，非 SMP 子模块），包名 `me.stellarletter.enchants`，mod id `roadtoloop` |
 | 平台 | Minecraft 26.4 / Fabric Loader 0.20.1 / Fabric API 0.169.4+26.4 / Loom 1.19-SNAPSHOT / Java 25 |
 | 本机工具链 | `JAVA_HOME=D:\Java\jdk-25.0.4.1+1`，`GRADLE_USER_HOME=D:\Gradle\home` |
 | 本地测试服 | `server/26.4-fabric-localtest`（其 `mods/` 下放 `roadtoloop-0.1.0.jar`） |
 | 云端 | 本项目**不部署云端** |
 
-主要代码分布（`src/main/java/com/roadtoloop/enchants/`）：
+主要代码分布（`src/main/java/me/stellarletter/enchants/`）：
 
 - `xp/` 猩红经验数据、掉落/吸收、记分板回退；`table/` 特殊报价生成与门槛判定；
 - `shelf/` 特殊书架；`enchant/` 自定义附魔（expansion / homing / rally）；
