@@ -3,11 +3,12 @@ package com.roadtoloop.enchants.client;
 import com.roadtoloop.enchants.ModInfo;
 import com.roadtoloop.enchants.network.CrimsonSyncPayload;
 import com.roadtoloop.enchants.network.ShelfUiPayload;
-import com.roadtoloop.enchants.network.SpecialTablesPayload;
+import com.roadtoloop.enchants.network.SpecialShelvesPayload;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudStatusBarHeightRegistry;
@@ -23,8 +24,11 @@ public final class RoadToLoopClient implements ClientModInitializer {
     public void onInitializeClient() {
         ClientPlayNetworking.registerGlobalReceiver(CrimsonSyncPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> ClientCrimsonState.set(payload)));
-        ClientPlayNetworking.registerGlobalReceiver(SpecialTablesPayload.TYPE, (payload, context) ->
-                context.client().execute(() -> ClientShelfState.setTables(payload.tables())));
+        ClientPlayNetworking.registerGlobalReceiver(SpecialShelvesPayload.TYPE, (payload, context) ->
+                context.client().execute(() -> ClientShelfState.setShelves(payload.shelves())));
+        // Glyph colours are world-space; drop the last server's shelf set when leaving so it cannot
+        // leak into another world that happens to have a table at the same coordinates.
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientShelfState.clear());
         ClientPlayNetworking.registerGlobalReceiver(ShelfUiPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> {
                     var client = context.client();

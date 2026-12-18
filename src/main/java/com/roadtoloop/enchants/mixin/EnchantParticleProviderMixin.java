@@ -11,6 +11,12 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/**
+ * Colours enchant glyphs by their source shelf: only glyphs that fly out of a shelf holding a
+ * special book turn red; glyphs from ordinary shelves keep their vanilla colour. The particle's
+ * velocity points from the table to the source shelf, so the origin block can be recovered
+ * without changing vanilla particle spawning.
+ */
 @Mixin(targets = "net.minecraft.client.particle.FlyTowardsPositionParticle$EnchantProvider")
 public abstract class EnchantParticleProviderMixin {
     @Inject(
@@ -30,7 +36,8 @@ public abstract class EnchantParticleProviderMixin {
             CallbackInfoReturnable<Particle> cir
     ) {
         Particle particle = cir.getReturnValue();
-        if (particle instanceof SingleQuadParticle quad && ClientShelfState.isNearSpecialTable(x, y, z)) {
+        if (particle instanceof SingleQuadParticle quad
+                && ClientShelfState.isSpecialGlyph(x, y, z, vx, vy, vz)) {
             quad.setColor(1.0F, 0.22F, 0.22F);
         }
     }

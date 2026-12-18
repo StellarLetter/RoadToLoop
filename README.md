@@ -31,7 +31,7 @@ Minecraft **26.4** Fabric mod implementing the special enchanting/crimson-experi
   - Up to 15 valid shelves count; special shelves are counted first (k = min(15, valid special shelves)).
   - At full 15 shelves, the third offer may be replaced/augmented by a special offer with probability `min(1, k/15 × maxSpecialChance)`. The trigger, candidate choice and level are deterministic from the enchanting seed, slot and k.
   - Candidate compatibility is enforced; conflicting vanilla concepts are removed from the offer. The clue always shows the special enchantment.
-  - Modded clients receive nearby special-table positions and tint vanilla enchant glyph particles red; no-mod clients get red dust.
+  - Modded clients are kept informed of the special shelves near them (continuously, not only while the enchanting-table screen is open) and tint each vanilla enchant glyph by its **source shelf**: glyphs flying out of a shelf holding a special book are red, glyphs from ordinary shelves keep the vanilla colour. No-mod clients get red dust around the enchanting table they are using.
 
 ## Client compatibility
 
@@ -98,6 +98,7 @@ Dedicated local Fabric 26.4 server on port 25568 plus a modded Fabric client and
 - Death drop: a level-3 (27-point) player's crimson data went to 0 on death; after force-loading the test chunk, the dropped crimson orb was present with Value 27.
 - Furnace-style shelf UI: the modded client showed the upper bookshelf panel and single shelf slot, with the vanilla player inventory below; the client with only Fabric API showed the vanilla one-row chest screen. Both were opened on the same server; the no-mod client was not affected by the custom menu type because none was registered.
 - Client startup loaded the roadtoloop resource pack and all mixins without errors, including the crimson-gating tooltip/button mixins.
+- Per-shelf glyph colouring (isolated Fabric 26.4 server on port 25568 + modded client, shelf ring around an enchanting table): with only the shelf at `(0, 100, 2)` holding a special book and the other ring shelves ordinary, vanilla glyph particles were visible in the world with the enchanting-table screen **closed**; glyphs from the special shelf were red while glyphs from the ordinary shelves stayed white. The server sends the nearby special-shelf positions every scan when they change and no longer requires the player to have the table menu open. Unit tests cover the glyph-source calculation (including vanilla's float boundary rounding) and per-shelf matching.
 - All mod IDs, namespaces, commands, configuration/asset paths and class names were synchronized to `roadtoloop`. This is a breaking data change: old `cosmosench`/`syzygypath` world data is not migrated.
 
 ## Known limitations / notes
