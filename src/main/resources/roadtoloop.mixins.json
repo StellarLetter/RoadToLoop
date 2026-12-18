@@ -9,7 +9,6 @@
     "EnchantmentFullnameMixin",
     "EnchantmentMenuMixin",
     "ExperienceOrbMixin",
-    "FireworkRocketEntityMixin",
     "InventoryMenuMixin",
     "LivingEntityAddEffectMixin",
     "LivingEntityClearEffectsMixin",
