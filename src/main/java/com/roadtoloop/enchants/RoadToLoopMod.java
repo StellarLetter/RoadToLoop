@@ -37,6 +37,8 @@ public final class RoadToLoopMod implements ModInitializer {
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 CrimsonXpManager.refresh(handler.getPlayer()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                ShelfEvents.forgetPlayer(handler.getPlayer()));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) ->
                 CrimsonXpManager.refresh(newPlayer));
 

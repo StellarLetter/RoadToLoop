@@ -23,14 +23,33 @@ import net.minecraft.world.level.block.EnchantingTableBlock;
 import net.minecraft.world.phys.BlockHitResult;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import com.roadtoloop.enchants.table.EnchantmentTablePosAccess;
 
 public final class ShelfEvents {
+    /**
+     * Modded clients keep the special shelves within this radius of their player so that glyphs
+     * flying out of those shelves can be coloured red. The state is world-space: it does not depend
+     * on the player having an enchanting table screen open.
+     */
+    private static final double SPECIAL_SHELF_SEND_RANGE = 64.0D;
+    private static final double SPECIAL_SHELF_SEND_RANGE_SQR =
+            SPECIAL_SHELF_SEND_RANGE * SPECIAL_SHELF_SEND_RANGE;
+
+    /** Last shelf set sent to each modded player, so unchanged state is not re-sent every scan. */
+    private static final Map<UUID, Set<BlockPos>> LAST_SENT_SHELVES = new HashMap<>();
+
     private ShelfEvents() {
+    }
+
+    public static void forgetPlayer(ServerPlayer player) {
+        LAST_SENT_SHELVES.remove(player.getUUID());
     }
 
     public static void init() {
@@ -96,13 +115,15 @@ public final class ShelfEvents {
     }
 
     /**
-     * Cleans up shelves removed by explosions, pistons or world edits, and sends the vanilla red
-     * dust fallback around enchanting tables that currently count a special shelf.
+     * Cleans up shelves removed by explosions, pistons or world edits, syncs the special shelf
+     * positions near each modded player (the client colours glyphs per source shelf), and sends the
+     * vanilla red dust fallback around the enchanting table a no-mod player is currently using.
      */
     public static void serverTick(MinecraftServer server) {
         for (ServerLevel level : server.getAllLevels()) {
             SpecialShelfStore store = SpecialShelfStore.get(level);
             Set<BlockPos> tables = new HashSet<>();
+            Set<BlockPos> specialShelves = new HashSet<>();
             if (!store.positions().isEmpty()) {
                 for (BlockPos shelfPos : new ArrayList<>(store.positions())) {
                     if (!level.isLoaded(shelfPos)) {
@@ -119,6 +140,8 @@ public final class ShelfEvents {
                         }
                         if (EnchantingTableBlock.isValidBookShelf(level, tablePos, offset)) {
                             tables.add(tablePos);
+                            // Only a shelf that is valid for a table emits vanilla glyph particles.
+                            specialShelves.add(shelfPos);
                         }
                     }
                 }
@@ -135,12 +158,21 @@ public final class ShelfEvents {
                 }
 
                 if (CrimsonNetworking.hasModClient(player)) {
-                    // A modded client may tint glyphs only for the enchanting table this player is
-                    // currently using. Sending an empty list clears the tint when the screen closes.
-                    CrimsonNetworking.sendSpecialTables(
-                            player,
-                            activeTable == null ? List.of() : List.of(activeTable)
-                    );
+                    // Modded clients tint glyphs by their source shelf, so they need the nearby
+                    // special shelves themselves, not just the table the player is using. Sending
+                    // an empty list clears glyphs when the last special shelf is removed.
+                    if (CrimsonNetworking.canSendSpecialShelves(player)) {
+                        Set<BlockPos> nearby = new HashSet<>();
+                        for (BlockPos shelfPos : specialShelves) {
+                            if (shelfPos.distSqr(player.blockPosition()) <= SPECIAL_SHELF_SEND_RANGE_SQR) {
+                                nearby.add(shelfPos);
+                            }
+                        }
+                        if (!nearby.equals(LAST_SENT_SHELVES.get(player.getUUID()))) {
+                            CrimsonNetworking.sendSpecialShelves(player, new ArrayList<>(nearby));
+                            LAST_SENT_SHELVES.put(player.getUUID(), Set.copyOf(nearby));
+                        }
+                    }
                 } else if (activeTable != null) {
                     // No-mod fallback: red dust replaces the red glyph visual only for the player
                     // using this particular table, and is not sent to modded clients.
