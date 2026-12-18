@@ -325,6 +325,18 @@ public final class CostStatusManager {
             target.hurtServer(level, level.damageSources().genericKill(), amount);
             return;
         }
-        target.hurtServer(level, new DamageSource(type), amount);
+        // 原版 actuallyHurt 在护甲/魔抗/抗性之后还会扣伤害吸收（金苹果等）。
+        // “绝对伤害”不应被吸收抵消：临时把吸收值挪开，结算完再放回。
+        float absorption = target.getAbsorptionAmount();
+        if (absorption > 0.0F) {
+            target.setAbsorptionAmount(0.0F);
+        }
+        try {
+            target.hurtServer(level, new DamageSource(type), amount);
+        } finally {
+            if (!target.isRemoved() && target.isAlive() && absorption > 0.0F) {
+                target.setAbsorptionAmount(absorption);
+            }
+        }
     }
 }
