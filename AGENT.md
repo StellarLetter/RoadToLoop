@@ -1,0 +1,156 @@
+# AGENT.md — 朔望之路（roadtoloop）协作规范
+
+本文件是本仓库所有 Agent / 协作者的强制约定。开始任何改动前先读本文件与 [README.md](README.md)；功能语义以
+[特殊附魔与经验体系实现计划.md](../../docs/特殊附魔与经验体系实现计划.md) 为准，README 记录已实现并验证过的行为。
+本规范与用户当次的明确指示冲突时，以用户的指示为准，并在同一次提交里更新本文件。
+
+## 0. 项目速览
+
+| 项 | 值 |
+|---|---|
+| 仓库根 | `mods/SpecialEnchant`（独立 git 仓库，非 SMP 子模块），包名 `com.roadtoloop.enchants`，mod id `roadtoloop` |
+| 平台 | Minecraft 26.4 / Fabric Loader 0.20.1 / Fabric API 0.169.4+26.4 / Loom 1.19-SNAPSHOT / Java 25 |
+| 本机工具链 | `JAVA_HOME=D:\Java\jdk-25.0.4.1+1`，`GRADLE_USER_HOME=D:\Gradle\home` |
+| 本地测试服 | `server/26.4-fabric-localtest`（其 `mods/` 下放 `roadtoloop-0.1.0.jar`） |
+| 云端 | 本项目**不部署云端** |
+
+主要代码分布（`src/main/java/com/roadtoloop/enchants/`）：
+
+- `xp/` 猩红经验数据、掉落/吸收、记分板回退；`table/` 特殊报价生成与门槛判定；
+- `shelf/` 特殊书架；`enchant/` 自定义附魔（expansion / homing / rally）；
+- `client/` 猩红 HUD、附魔台显示、书架界面；`mixin/` 原版注入点；`network/` 仅在客户端注册通道后发送的 payload；
+- 资源：`src/main/resources/assets/roadtoloop/`、`data/roadtoloop/`。
+
+## 1. 修改流程：先 fork，完成后合并
+
+**任何改动都不得直接在主工作区（master）进行。** 每个会话/任务从 master 切出一个独立分支和工作树
+（git worktree），在独立目录里工作；完成后 rebase、合并回 master，再清理。
+
+### 1.1 开始
+
+```powershell
+cd D:\COSMOS\SMP\mods\SpecialEnchant
+git status --short                      # 主工作区有他人未提交改动时不要去动它
+git worktree add ..\..\.worktrees\roadtoloop\<task-slug> -b agent/<task-slug> master
+```
+
+- `<task-slug>`：英文小写 + 连字符，能描述任务（如 `hud-vanilla-recolor`）。同名分支已存在时加后缀，不要复用它人的分支。
+- 工作树固定放在 `D:\COSMOS\SMP\.worktrees\roadtoloop\<task-slug>`：在 mod 仓库之外，永不提交。
+- 本仓库无远程，`master` 即主线；创建分支前先看 `git log -1 master` 是否是最新状态（其它会话可能刚合并过）。
+- 若 master 在你工作期间前进：`git rebase master`，解决冲突并重新构建、复测后再合并。
+
+### 1.2 提交
+
+- 每个逻辑变更（一个可独立描述的修复/功能/文档）完成后提交一次，不要把多件事混进一个 commit。格式沿用现有历史：
+  `type(scope): 描述`（`feat` / `fix` / `docs` / `refactor` / `chore`）。
+- 只 `git add <你的具体文件>`；**禁止 `git add -A` / `git add .`**，避免把其它会话的改动带进来。
+- 不提交构建产物（`build/`、`.gradle/`）、日志或密钥。
+- 不推送远程（本仓库无 remote；任何 push 都需用户明确要求）。
+
+### 1.3 合并
+
+```powershell
+# 1. 在 worktree 里：rebase 到最新 master，重新构建通过
+cd D:\COSMOS\SMP\.worktrees\roadtoloop\<task-slug>
+git rebase master
+.\gradlew.bat build
+
+# 2. 在主工作区：确认干净后合并（--no-ff 保留任务边界）
+cd D:\COSMOS\SMP\mods\SpecialEnchant
+git status --short          # 必须干净；不干净就停下告诉用户，不要 stash 或提交他人的改动
+git merge --no-ff agent/<task-slug> -m "merge: <task 摘要>"
+
+# 3. 清理
+git worktree remove ..\..\.worktrees\roadtoloop\<task-slug>
+git branch -d agent/<task-slug>
+```
+
+- 冲突只处理你自己改过的文件/区域；冲突出现在其它模块（或你看不懂的他人改动）时停止，报告用户，不要猜测性覆盖。
+- 任务未完成或被放弃：保留分支与 worktree，不合并，向用户说明。
+- 合并后在主工作区构建（见 §5），需要本地测试服时再从主工作区部署 `.\gradlew.bat deployToTestServer`。
+- ⚠️ `deployToTestServer` 的目标路径是相对**工程目录**的 `../../server/...`；在 `.worktrees/` 里运行会写到
+  `D:\COSMOS\SMP\.worktrees\server\...`（错误位置）。**只能在主工作区、合并之后部署。**
+
+### 1.4 并行协作
+
+- 多个会话可各自持有独立 worktree/分支并行修改**不同位置**。改前先看 `git worktree list` 与最近合并，避免与进行中的任务
+  改同一文件/同一段代码；可能重叠时先联系对方或用户。
+- 某个会话的 worktree 与分支只属于它：不进去改、不切换它的分支、不删它的 worktree。
+- 构建共用 `GRADLE_USER_HOME` 是安全的；本地测试服是共享资源，重启/停服前确认没有别的会话在测。
+
+## 2. UI 规范（强制）
+
+### 2.1 总原则：像原版，不像模组
+
+- **原版是唯一基准**。动手前先看 26.4 原版实现（反编译源码在 `docs/_mcsrc` / Loom 缓存），确认原版怎么画、怎么算、
+  用什么颜色、间距与层序；能通过 mixin 挂到原版既有元素上，就不新建界面元素。
+- 不自定义 Screen / HUD 图层 / 贴图 / 字体 / 颜色表，除非用户明确要求。不手绘新的条、面板、按钮或 widget；
+  需要新贴图必须先复用/改色原版贴图并取得用户同意。
+- 复用原版贴图时**用 tint/颜色参数改色**，尽量不另存一份改色 png；尺寸、坐标、间距、层序、字体、阴影照抄原版常量。
+- 新增的文案与数字跟随原版句式、颜色与灰化/红字状态；不另加标题、说明行或自造术语。
+  `zh_cn.json` / `en_us.json` 同步。
+
+### 2.2 附魔台特殊报价（现行契约）
+
+- 猩红等级**门槛**（= 界面显示的 `costs[slot]`）：显示在原版绿色等级要求数字的**左侧**，样式与原版数字一致。
+- 每次**消耗**（= `slot + 1`，即 1/2/3 级）：显示在左侧原版等级图标**旁边**，与图标同一行。
+- Tooltip：在原版费用行后按原版风格追加猩红消耗，效果类似 `3级经验 + 3颗青金石 + 3级猩红经验`
+  （追加项为 `+ 3级猩红经验`）；表达不足时按原版缺级样式显示红色要求。
+- 猩红等级不足：该选项与原版普通等级不足完全一致（置灰、不可点击），由服务端最终拒绝。
+- **禁止**把猩红信息改写成自定义摘要（如“30级猩红经验要求 3级每次消耗”），禁止另起一行、另造图标。
+- 语义不得随显示改：门槛看 `costs[slot]`，消耗看 `slot + 1`；客户端只做显示，判定与扣减在服务端。
+- 无 mod 客户端：界面保持原版，服务端照常拦截。
+
+### 2.3 猩红经验条与 HUD
+
+- 猩红经验条**复用原版经验条**（同一贴图/同一渲染方式，含背景与进度），**只改变颜色**；不得手绘一条新的条。
+  位置、宽高、进度显示语义与原版一致。
+- 确实需要与原版并排/叠加显示第二条时，也必须沿用原版贴图与渲染方式，不要自绘。
+- 经验值数字、等级、提示文本沿用原版字体与位置规则；不得为猩红另设一套面板。
+- 已知差距（待用户排期）：`client/CrimsonHud.java` 目前在原版经验条上方额外绘制猩红条，并使用独立改色贴图
+  `textures/gui/sprites/hud/crimson_experience_bar_progress.png`。按本条应改为复用原版经验条渲染、仅改色；
+  改造完成前不要在这条自定义条上继续堆新 UI。
+
+### 2.4 其它界面
+
+- 书架界面、背包等沿用原版容器/屏幕的贴图与布局（如原版箱子/熔炉背景、原版槽位）；没有原版对应物时先问用户。
+
+## 3. 兼容性与设计红线
+
+- **无 mod 客户端必须能进服**：不新增会触发注册表同步的 `MenuType` / `Item` / `Block` / `Entity`；自定义 payload
+  只在客户端注册了通道后发送；无 mod 玩家走原版界面 + 服务端兜底。
+- **不改原版 `max_level`**：高等级通过特殊报价直接写入物品附魔组件。
+- **命名空间 `roadtoloop` 不改**；改 ID、改数据格式属破坏性变更，需用户明确批准；不迁移旧 `cosmosench` 数据。
+- 判定以服务端为准；客户端只负责显示与预测。
+- 不引入新依赖，除非用户同意（先列方案与来源）。
+- 新增/修改配置项：更新 README 的配置表与默认值。
+
+## 4. 编码与文档
+
+- Java 源码 UTF-8 无 BOM；中文注释优先（现有注释为英文的文件可沿用英文）。
+- 一个逻辑变更一个 commit；README 需同步功能、命令、配置与验证结果（“Verified in this session”段写实际测过的路径）。
+- 计划文档与实现不一致时，以用户最新指示为准并同步 README。
+- 新增/调整类的位置遵循现有包结构（见 §0）。
+
+## 5. 构建与验证
+
+```powershell
+$env:JAVA_HOME='D:\Java\jdk-25.0.4.1+1'
+$env:GRADLE_USER_HOME='D:\Gradle\home'
+.\gradlew.bat build                # 编译 + 测试；jar 输出 build/libs/roadtoloop-0.1.0.jar
+.\gradlew.bat deployToTestServer   # 仅从主工作区、已合并的 master 执行
+```
+
+- 改代码必须 `build` 通过；新增逻辑尽量补单元测试（JUnit 5 已配置，`src/test/java`）。
+- **改 UI 必须实机验证**：mod 客户端与仅 Fabric API 的客户端各看一次，并与原版同场景对比；附魔台等需覆盖
+  “猩红足够 / 不足 / 无 mod”三种状态。把结论写进 README。
+- 本地测试服 `server/26.4-fabric-localtest`；不碰云端。
+- 重启/停止服务器（含本地测试服）前先确认没有其它会话在用。
+
+## 6. 收尾清单
+
+- [ ] 改动在独立 worktree/分支完成，commit 只含自己的文件
+- [ ] `./gradlew.bat build` 通过；UI 改动有实机截图/验证
+- [ ] README（及配置/命令/语言文件）已同步
+- [ ] 已 rebase 最新 master 并 `--no-ff` 合并，worktree 与分支已清理
+- [ ] 仅在需要时从主工作区部署本地测试服；未触碰云端
