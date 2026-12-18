@@ -1,6 +1,9 @@
 package me.stellarletter.enchants.enchant;
 
+import me.stellarletter.enchants.ModInfo;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -19,5 +22,30 @@ public final class EnchantmentUtil {
         return registry.get(key)
                 .map(holder -> EnchantmentHelper.getItemEnchantmentLevel(holder, stack))
                 .orElse(0);
+    }
+
+    /** Custom enchantments are the ones defined by this mod (`roadtoloop` namespace). */
+    public static boolean isCustom(Holder<Enchantment> enchantment) {
+        return enchantment.unwrapKey()
+                .map(ResourceKey::identifier)
+                .map(EnchantmentUtil::isCustom)
+                .orElse(false);
+    }
+
+    public static boolean isCustom(Identifier id) {
+        return ModInfo.MOD_ID.equals(id.getNamespace());
+    }
+
+    /**
+     * A "special" enchantment is either a custom enchantment or a level above the registered
+     * vanilla maximum. Special enchantment names are always shown in red.
+     */
+    public static boolean isSpecial(Holder<Enchantment> enchantment, int level) {
+        return isCustom(enchantment) || isOverLimit(level, enchantment.value().getMaxLevel());
+    }
+
+    /** A level above the registered maximum is an "over-limit" enchantment. */
+    public static boolean isOverLimit(int level, int maxLevel) {
+        return level > maxLevel;
     }
 }

@@ -1,7 +1,7 @@
 package me.stellarletter.enchants.client;
 
 import me.stellarletter.enchants.ModInfo;
-import me.stellarletter.enchants.table.AscensionTable;
+import me.stellarletter.enchants.enchant.EnchantmentUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Tooltip;
@@ -10,12 +10,10 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.item.enchantment.Enchantment;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -47,16 +45,7 @@ public final class EnchantTableCrimson {
         }
         Registry<Enchantment> registry = minecraft.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         Holder.Reference<Enchantment> holder = registry.get(clueId).orElse(null);
-        if (holder == null) {
-            return false;
-        }
-        if (clueLevel > holder.value().getMaxLevel()) {
-            return true;
-        }
-        Identifier id = registry.getKey(holder.value());
-        return id != null
-                && ModInfo.MOD_ID.equals(id.getNamespace())
-                && Arrays.asList(AscensionTable.CUSTOM_ENCHANTMENTS).contains(id.getPath());
+        return holder != null && EnchantmentUtil.isSpecial(holder, clueLevel);
     }
 
     /** The level shown next to the option; the player must hold this many crimson levels. */
