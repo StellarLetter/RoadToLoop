@@ -1,7 +1,11 @@
 package me.stellarletter.enchants;
 
+import me.stellarletter.enchants.anvil.EilesAnvilEvents;
+import me.stellarletter.enchants.anvil.EilesAnvilStructure;
 import me.stellarletter.enchants.command.ModCommands;
 import me.stellarletter.enchants.config.ModConfig;
+import me.stellarletter.enchants.cost.CostAttachments;
+import me.stellarletter.enchants.cost.CostStatusManager;
 import me.stellarletter.enchants.enchant.HomingHandler;
 import me.stellarletter.enchants.expansion.ExpansionInventory;
 import me.stellarletter.enchants.expansion.ExpansionStorage;
@@ -27,6 +31,9 @@ public final class RoadToLoopMod implements ModInitializer {
     @Override
     public void onInitialize() {
         ModConfig.load();
+        EilesAnvilStructure.refresh();
+        CostAttachments.init();
+        EilesAnvilEvents.init();
         ModAttachments.init();
         ExpansionStorage.init();
         CrimsonNetworking.init();
@@ -57,6 +64,7 @@ public final class RoadToLoopMod implements ModInitializer {
             ExpansionInventory.attachServerSlots(player);
             CrimsonXpManager.refresh(player);
             PotionStatusManager.onJoin(player);
+            CostStatusManager.onJoin(player);
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             PotionStatusManager.onDisconnect(handler.getPlayer());
@@ -66,12 +74,14 @@ public final class RoadToLoopMod implements ModInitializer {
             ExpansionInventory.attachServerSlots(newPlayer);
             CrimsonXpManager.refresh(newPlayer);
             PotionStatusManager.onJoin(newPlayer);
+            CostStatusManager.onJoin(newPlayer);
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             HomingHandler.onServerTick(server);
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 PotionStatusManager.serverTick(player);
+                CostStatusManager.serverTick(player);
             }
             if (++tickCounter % 20 == 0) {
                 for (ServerPlayer player : server.getPlayerList().getPlayers()) {

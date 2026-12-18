@@ -38,6 +38,14 @@ public final class ModConfig {
     public static boolean potionScoreboardFallback = true;
     public static boolean debug = false;
 
+    /** 伊莱斯砧结构：下层底座 / 上层顶部的方块列表（逗号分隔，支持 #标签）。 */
+    public static String eilesAnvilBaseBlocks = "#minecraft:anvil";
+    public static String eilesAnvilTopBlocks = "minecraft:magma_block";
+    /** 伊莱斯砧产出物品时附加的烙印等级。 */
+    public static int eilesAnvilBrandLevel = 1;
+    /** 伊莱斯砧产出物品时附加的灼热等级。 */
+    public static int eilesAnvilScorchLevel = 1;
+
     private ModConfig() {
     }
 
@@ -65,6 +73,10 @@ public final class ModConfig {
         peaceSpawnReduction = Math.clamp(readDouble("peaceSpawnReduction", peaceSpawnReduction), 0.0D, 1.0D);
         potionScoreboardFallback = readBoolean("potionScoreboardFallback", potionScoreboardFallback);
         debug = readBoolean("debug", debug);
+        eilesAnvilBaseBlocks = readString("eilesAnvilBaseBlocks", eilesAnvilBaseBlocks);
+        eilesAnvilTopBlocks = readString("eilesAnvilTopBlocks", eilesAnvilTopBlocks);
+        eilesAnvilBrandLevel = Math.clamp(readInt("eilesAnvilBrandLevel", eilesAnvilBrandLevel), 1, 255);
+        eilesAnvilScorchLevel = Math.clamp(readInt("eilesAnvilScorchLevel", eilesAnvilScorchLevel), 1, 255);
     }
 
     public static void save() {
@@ -79,6 +91,10 @@ public final class ModConfig {
         properties.setProperty("peaceSpawnReduction", Double.toString(peaceSpawnReduction));
         properties.setProperty("potionScoreboardFallback", Boolean.toString(potionScoreboardFallback));
         properties.setProperty("debug", Boolean.toString(debug));
+        properties.setProperty("eilesAnvilBaseBlocks", eilesAnvilBaseBlocks);
+        properties.setProperty("eilesAnvilTopBlocks", eilesAnvilTopBlocks);
+        properties.setProperty("eilesAnvilBrandLevel", Integer.toString(eilesAnvilBrandLevel));
+        properties.setProperty("eilesAnvilScorchLevel", Integer.toString(eilesAnvilScorchLevel));
         try {
             if (path != null) {
                 Files.createDirectories(path.getParent());
@@ -117,5 +133,10 @@ public final class ModConfig {
         String value = properties.getProperty(key);
         if (value == null) return def;
         return Boolean.parseBoolean(value.trim());
+    }
+
+    private static String readString(String key, String def) {
+        String value = properties.getProperty(key);
+        return value == null ? def : value.trim();
     }
 }

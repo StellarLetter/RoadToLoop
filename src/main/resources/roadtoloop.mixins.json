@@ -6,17 +6,20 @@
   "mixins": [
     "AbstractArrowMixin",
     "AbstractContainerMenuInvoker",
+    "AnvilMenuAccessor",
     "EnchantmentFullnameMixin",
     "EnchantmentMenuMixin",
     "ExperienceOrbMixin",
     "InventoryMenuMixin",
+    "ItemStackCostMixin",
     "LivingEntityAddEffectMixin",
     "LivingEntityClearEffectsMixin",
     "LivingEntityFallFlyingMixin",
     "MobFinalizeSpawnMixin",
     "NaturalSpawnerMixin",
     "PlayerBlockUsingItemMixin",
-    "PlayerCanGlideMixin"
+    "PlayerCanGlideMixin",
+    "PlayerCostMixin"
   ],
   "client": [
     "AbstractContainerScreenAccessor",

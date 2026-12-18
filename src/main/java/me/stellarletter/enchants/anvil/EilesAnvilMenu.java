@@ -1,0 +1,240 @@
+package me.stellarletter.enchants.anvil;
+
+import it.unimi.dsi.fastutil.objects.Object2IntMap.Entry;
+import me.stellarletter.enchants.config.ModConfig;
+import me.stellarletter.enchants.cost.ItemCosts;
+import me.stellarletter.enchants.mixin.AnvilMenuAccessor;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.StringUtil;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+
+/**
+ * 伊莱斯砧：在原版铁砧逻辑上，允许把“非满级（或本身只有 1 级）”的不兼容附魔敲在一起
+ * （附魔之间互斥、附魔与物品不适用都算不兼容）。
+ *
+ * <p>兼容性判断：本次要写入的附魔（合并后的等级）与已经被它冲突的附魔都必须
+ * {@code level < maxLevel} 或 {@code maxLevel == 1}；否则照原版拒绝。
+ * 产出物品会带上配置等级的“烙印”与“灼热”（见 {@link ItemCosts}）。</p>
+ *
+ * <p>不注册新菜单类型：仍然使用原版 {@code MenuType.ANVIL}，客户端看到的是原版铁砧界面，
+ * 所有判定与产出只在服务端进行。</p>
+ */
+public final class EilesAnvilMenu extends AnvilMenu {
+    public EilesAnvilMenu(int containerId, Inventory inventory, ContainerLevelAccess access) {
+        super(containerId, inventory, access);
+    }
+
+    private AnvilMenuAccessor roadtoloop$accessor() {
+        return (AnvilMenuAccessor) (Object) this;
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return this.access.evaluate((level, pos) -> EilesAnvilStructure.isStructure(level, pos)
+                && player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= 64.0D, true);
+    }
+
+    @Override
+    public void createResult() {
+        AnvilMenuAccessor accessor = roadtoloop$accessor();
+        ItemStack input = this.inputSlots.getItem(0);
+        accessor.roadtoloop$setOnlyRenaming(false);
+        accessor.roadtoloop$getCost().set(1);
+        int price = 0;
+        long tax = 0L;
+        int namingCost = 0;
+        if (!input.isEmpty() && EnchantmentHelper.canStoreEnchantments(input)) {
+            ItemStack result = input.copy();
+            ItemStack addition = this.inputSlots.getItem(1);
+            ItemEnchantments.Mutable enchantments =
+                    new ItemEnchantments.Mutable(EnchantmentHelper.getEnchantmentsForCrafting(result));
+            tax += (long) input.getOrDefault(DataComponents.REPAIR_COST, 0).intValue()
+                    + addition.getOrDefault(DataComponents.REPAIR_COST, 0).intValue();
+            accessor.roadtoloop$setRepairItemCountCost(0);
+            if (!addition.isEmpty()) {
+                boolean usingBook = addition.has(DataComponents.STORED_ENCHANTMENTS);
+                if (result.isDamageableItem() && input.isValidRepairItem(addition)) {
+                    int repairAmount = Math.min(result.getDamageValue(), result.getMaxDamage() / 4);
+                    if (repairAmount <= 0) {
+                        this.resultSlots.setItem(0, ItemStack.EMPTY);
+                        accessor.roadtoloop$getCost().set(0);
+                        return;
+                    }
+                    int count;
+                    for (count = 0; repairAmount > 0 && count < addition.getCount(); count++) {
+                        result.setDamageValue(result.getDamageValue() - repairAmount);
+                        price++;
+                        repairAmount = Math.min(result.getDamageValue(), result.getMaxDamage() / 4);
+                    }
+                    accessor.roadtoloop$setRepairItemCountCost(count);
+                } else {
+                    if (!usingBook && (!result.is(addition.getItem()) || !result.isDamageableItem())) {
+                        this.resultSlots.setItem(0, ItemStack.EMPTY);
+                        accessor.roadtoloop$getCost().set(0);
+                        return;
+                    }
+                    if (result.isDamageableItem() && !usingBook) {
+                        int remainingInput = input.getMaxDamage() - input.getDamageValue();
+                        int remainingAddition = addition.getMaxDamage() - addition.getDamageValue();
+                        int bonus = remainingAddition + result.getMaxDamage() * 12 / 100;
+                        int remaining = remainingInput + bonus;
+                        int resultDamage = Math.max(0, result.getMaxDamage() - remaining);
+                        if (resultDamage < result.getDamageValue()) {
+                            result.setDamageValue(resultDamage);
+                            price += 2;
+                        }
+                    }
+                    ItemEnchantments additionalEnchantments = EnchantmentHelper.getEnchantmentsForCrafting(addition);
+                    boolean anyNotCompatible = false;
+                    boolean anyCompatible = false;
+                    for (Entry<Holder<Enchantment>> entry : additionalEnchantments.entrySet()) {
+                        Holder<Enchantment> holder = entry.getKey();
+                        int current = enchantments.getLevel(holder);
+                        int level = entry.getIntValue();
+                        level = current == level ? level + 1 : Math.max(level, current);
+                        Enchantment enchantment = holder.value();
+                        boolean itemCompatible = enchantment.canEnchant(input);
+                        if (this.player.hasInfiniteMaterials() || input.is(Items.ENCHANTED_BOOK)) {
+                            itemCompatible = true;
+                        }
+                        int conflicts = 0;
+                        boolean conflictingEnchantmentsEligible = true;
+                        for (Holder<Enchantment> other : enchantments.keySet()) {
+                            if (other.equals(holder) || Enchantment.areCompatible(holder, other)) {
+                                continue;
+                            }
+                            conflicts++;
+                            int otherLevel = enchantments.getLevel(other);
+                            int otherMax = other.value().getMaxLevel();
+                            if (!isEligible(otherLevel, otherMax)) {
+                                conflictingEnchantmentsEligible = false;
+                            }
+                        }
+                        boolean incompatible = !itemCompatible || conflicts > 0;
+                        int maxLevel = enchantment.getMaxLevel();
+                        if (incompatible) {
+                            price += conflicts;
+                            if (!isEligible(level, maxLevel) || !conflictingEnchantmentsEligible) {
+                                anyNotCompatible = true;
+                                continue;
+                            }
+                        }
+                        anyCompatible = true;
+                        if (level > maxLevel) {
+                            level = maxLevel;
+                        }
+                        enchantments.set(holder, level);
+                        int fee = enchantment.getAnvilCost();
+                        if (usingBook) {
+                            fee = Math.max(1, fee / 2);
+                        }
+                        price += fee * level;
+                        if (input.getCount() > 1) {
+                            price = 40;
+                        }
+                    }
+                    if (anyNotCompatible && !anyCompatible) {
+                        this.resultSlots.setItem(0, ItemStack.EMPTY);
+                        accessor.roadtoloop$getCost().set(0);
+                        return;
+                    }
+                }
+            }
+
+            String itemName = accessor.roadtoloop$getItemName();
+            if (itemName != null && !StringUtil.isBlank(itemName)) {
+                if (!itemName.equals(input.getHoverName().getString())) {
+                    namingCost = 1;
+                    price += namingCost;
+                    result.set(DataComponents.CUSTOM_NAME, Component.literal(itemName));
+                }
+            } else if (input.has(DataComponents.CUSTOM_NAME)) {
+                namingCost = 1;
+                price += namingCost;
+                result.remove(DataComponents.CUSTOM_NAME);
+            }
+
+            int finalPrice = price <= 0 ? 0 : Math.clamp(tax + price, 0, Integer.MAX_VALUE);
+            accessor.roadtoloop$getCost().set(finalPrice);
+            if (price <= 0) {
+                result = ItemStack.EMPTY;
+            }
+
+            if (namingCost == price && namingCost > 0) {
+                if (accessor.roadtoloop$getCost().get() >= 40) {
+                    accessor.roadtoloop$getCost().set(39);
+                }
+                accessor.roadtoloop$setOnlyRenaming(true);
+            }
+
+            if (accessor.roadtoloop$getCost().get() >= 40 && !this.player.hasInfiniteMaterials()) {
+                result = ItemStack.EMPTY;
+            }
+
+            if (!result.isEmpty()) {
+                int baseCost = result.getOrDefault(DataComponents.REPAIR_COST, 0);
+                if (baseCost < addition.getOrDefault(DataComponents.REPAIR_COST, 0)) {
+                    baseCost = addition.getOrDefault(DataComponents.REPAIR_COST, 0);
+                }
+                if (namingCost != price || namingCost == 0) {
+                    baseCost = calculateIncreasedRepairCost(baseCost);
+                }
+                result.set(DataComponents.REPAIR_COST, baseCost);
+                EnchantmentHelper.setEnchantments(result, enchantments.toImmutable());
+                ItemCosts.applyAnvilCosts(result, ModConfig.eilesAnvilBrandLevel, ModConfig.eilesAnvilScorchLevel);
+            }
+            this.resultSlots.setItem(0, result);
+            this.broadcastChanges();
+        } else {
+            this.resultSlots.setItem(0, ItemStack.EMPTY);
+            accessor.roadtoloop$getCost().set(0);
+        }
+    }
+
+    /** 原版铁砧只认满级；伊莱斯砧额外认“满级只有 1 级”的附魔。 */
+    public static boolean isEligible(int level, int maxLevel) {
+        return level < maxLevel || maxLevel == 1;
+    }
+
+    @Override
+    protected void onTake(Player player, ItemStack carried) {
+        AnvilMenuAccessor accessor = roadtoloop$accessor();
+        if (!player.hasInfiniteMaterials()) {
+            player.giveExperienceLevels(-accessor.roadtoloop$getCost().get());
+        }
+        int repairItemCountCost = accessor.roadtoloop$getRepairItemCountCost();
+        if (repairItemCountCost > 0) {
+            ItemStack addition = this.inputSlots.getItem(1);
+            if (!addition.isEmpty() && addition.getCount() > repairItemCountCost) {
+                addition.shrink(repairItemCountCost);
+                this.inputSlots.setItem(1, addition);
+            } else {
+                this.inputSlots.setItem(1, ItemStack.EMPTY);
+            }
+        } else if (!accessor.roadtoloop$isOnlyRenaming()) {
+            this.inputSlots.setItem(1, ItemStack.EMPTY);
+        }
+        accessor.roadtoloop$getCost().set(0);
+        String itemName = accessor.roadtoloop$getItemName();
+        if (player instanceof ServerPlayer serverPlayer
+                && itemName != null
+                && !StringUtil.isBlank(itemName)
+                && !this.inputSlots.getItem(0).getHoverName().getString().equals(itemName)) {
+            serverPlayer.getTextFilter().processStreamMessage(itemName);
+        }
+        this.inputSlots.setItem(0, ItemStack.EMPTY);
+        // 伊莱斯砧由多方块组成，不能像原版铁砧那样在使用后损坏/消失。
+        this.access.execute((level, pos) -> level.levelEvent(1030, pos, 0));
+    }
+}

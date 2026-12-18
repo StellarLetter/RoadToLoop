@@ -1,6 +1,11 @@
 package me.stellarletter.enchants.command;
 
+import me.stellarletter.enchants.anvil.EilesAnvilStructure;
 import me.stellarletter.enchants.config.ModConfig;
+import me.stellarletter.enchants.cost.CostKind;
+import me.stellarletter.enchants.cost.CostStatusData;
+import me.stellarletter.enchants.cost.CostStatusManager;
+import me.stellarletter.enchants.cost.ItemCosts;
 import me.stellarletter.enchants.potion.ModPotions;
 import me.stellarletter.enchants.potion.PotionForm;
 import me.stellarletter.enchants.potion.PotionKind;
@@ -99,10 +104,39 @@ public final class ModCommands {
                         .then(Commands.argument("player", EntityArgument.player())
                                 .executes(ctx -> clearPotions(ctx, EntityArgument.getPlayer(ctx, "player"))))));
 
+        root.then(Commands.literal("cost").requires(ADMIN_CHECK)
+                .then(Commands.literal("give")
+                        .then(Commands.argument("kind", StringArgument.word())
+                                .executes(ctx -> giveCost(ctx, ctx.getSource().getPlayerOrException(),
+                                        StringArgument.getString(ctx, "kind"), 1))
+                                .then(Commands.argument("level", IntegerArgument.integer(1))
+                                        .executes(ctx -> giveCost(ctx, ctx.getSource().getPlayerOrException(),
+                                                StringArgument.getString(ctx, "kind"),
+                                                IntegerArgument.getInteger(ctx, "level")))
+                                        .then(Commands.argument("player", EntityArgument.player())
+                                                .executes(ctx -> giveCost(ctx, EntityArgument.getPlayer(ctx, "player"),
+                                                        StringArgument.getString(ctx, "kind"),
+                                                        IntegerArgument.getInteger(ctx, "level")))))))
+                .then(Commands.literal("clear")
+                        .executes(ctx -> clearCosts(ctx, ctx.getSource().getPlayerOrException()))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(ctx -> clearCosts(ctx, EntityArgument.getPlayer(ctx, "player")))))
+                .then(Commands.literal("status")
+                        .executes(ctx -> costStatus(ctx, ctx.getSource().getPlayerOrException()))
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(ctx -> costStatus(ctx, EntityArgument.getPlayer(ctx, "player")))))
+                .then(Commands.literal("item")
+                        .then(Commands.argument("kind", StringArgument.word())
+                                .then(Commands.argument("level", IntegerArgument.integer(0))
+                                        .executes(ctx -> setItemCost(ctx, ctx.getSource().getPlayerOrException(),
+                                                StringArgument.getString(ctx, "kind"),
+                                                IntegerArgument.getInteger(ctx, "level")))))));
+
         root.then(Commands.literal("reload")
                 .requires(ADMIN_CHECK)
                 .executes(ctx -> {
             ModConfig.load();
+            EilesAnvilStructure.refresh();
             ctx.getSource().sendSuccess(() -> Component.literal("roadtoloop 配置已重新加载"), true);
             return 1;
         }));
@@ -181,6 +215,77 @@ public final class ModCommands {
     private static int clearPotions(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
         PotionStatusManager.clearAll(target);
         ctx.getSource().sendSuccess(() -> Component.literal("已清除 " + target.getGameProfile().name() + " 的自定义药水状态"), false);
+        return 1;
+    }
+
+    private static int giveCost(
+            CommandContext<CommandSourceStack> ctx, ServerPlayer target, String kindArg, int level) {
+        CostKind kind = CostKind.byId(kindArg);
+        if (kind == null) {
+            ctx.getSource().sendFailure(Component.literal("未知的代价种类：" + kindArg));
+            return 0;
+        }
+        CostStatusManager.apply(target, kind, level);
+        int applied = CostStatusManager.level(target, kind);
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                "已对 " + target.getGameProfile().name() + " 施加代价 " + kind.zhName()
+                        + (kind.usesLevel() ? " " + applied + " 级" : "")), false);
+        return 1;
+    }
+
+    private static int clearCosts(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
+        CostStatusManager.clearAll(target);
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                "已清除 " + target.getGameProfile().name() + " 的全部代价状态"), false);
+        return 1;
+    }
+
+    private static int costStatus(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
+        CostStatusData data = CostStatusManager.get(target);
+        StringBuilder builder = new StringBuilder(target.getGameProfile().name() + " 的代价状态：");
+        boolean any = false;
+        for (CostKind kind : CostKind.values()) {
+            int level = data.level(kind);
+            if (level <= 0) {
+                continue;
+            }
+            any = true;
+            builder.append(' ').append(kind.id()).append('=').append(level);
+            if (kind == CostKind.SCORCH) {
+                builder.append('(').append(data.scorchTicks()).append("刻)");
+            } else if (kind == CostKind.LIFE_DRAIN) {
+                builder.append("(已扣除生命上限").append(data.lifeDrainReduction()).append("点)");
+            }
+        }
+        if (!any) {
+            builder.append("无");
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(builder.toString()), false);
+        return 1;
+    }
+
+    private static int setItemCost(
+            CommandContext<CommandSourceStack> ctx, ServerPlayer player, String kindArg, int level) {
+        ItemStack stack = player.getMainHandItem();
+        if (stack.isEmpty()) {
+            ctx.getSource().sendFailure(Component.literal("主手没有物品"));
+            return 0;
+        }
+        if (level > 255) {
+            ctx.getSource().sendFailure(Component.literal("等级不能超过 255"));
+            return 0;
+        }
+        switch (kindArg) {
+            case "brand" -> ItemCosts.setCosts(stack, level, ItemCosts.scorchLevel(stack));
+            case "scorch" -> ItemCosts.setCosts(stack, ItemCosts.brandLevel(stack), level);
+            default -> {
+                ctx.getSource().sendFailure(Component.literal("未知的物品代价（brand/scorch）：" + kindArg));
+                return 0;
+            }
+        }
+        player.inventoryMenu.broadcastChanges();
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                "已设置主手物品的" + ("brand".equals(kindArg) ? "烙印" : "灼热") + "等级为 " + level), false);
         return 1;
     }
 
