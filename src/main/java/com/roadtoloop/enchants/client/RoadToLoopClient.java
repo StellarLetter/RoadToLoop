@@ -51,6 +51,18 @@ public final class RoadToLoopClient implements ClientModInitializer {
                 player -> ClientCrimsonState.absorbed() ? CrimsonHud.STATUS_BAR_HEIGHT : 0);
         HudStatusBarHeightRegistry.addRight(crimsonHudId,
                 player -> ClientCrimsonState.absorbed() ? CrimsonHud.STATUS_BAR_HEIGHT : 0);
+        // Once unlocked, drop the vanilla level number a couple of pixels so the crimson number
+        // can sit centred directly above it without overlapping it.
+        HudElementRegistry.replaceElement(VanillaHudElements.EXPERIENCE_LEVEL, element -> graphics -> {
+            if (ClientCrimsonState.absorbed()) {
+                graphics.pose().pushMatrix();
+                graphics.pose().translate(0.0F, CrimsonHud.VANILLA_NUMBER_SHIFT);
+                element.extractRenderState(graphics);
+                graphics.pose().popMatrix();
+            } else {
+                element.extractRenderState(graphics);
+            }
+        });
 
         KeyMapping.Category category = KeyMapping.Category.register(ModInfo.id("controls"));
         backpackKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(

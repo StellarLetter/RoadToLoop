@@ -16,14 +16,19 @@ import net.minecraft.resources.Identifier;
  * <ul>
  *   <li>vanilla experience bar: {@code height - 29} .. {@code height - 25}</li>
  *   <li>crimson experience bar: {@code height - 35} .. {@code height - 31}</li>
+ *   <li>vanilla level number (after the unlock shift of {@link #VANILLA_NUMBER_SHIFT}):
+ *       {@code height - 33} .. {@code height - 25}</li>
+ *   <li>crimson level number: {@code height - 43} .. {@code height - 35}, centred directly above
+ *       the vanilla number</li>
  *   <li>health / food row: {@code height - 45} .. {@code height - 37} (pushed up by
  *       {@link #STATUS_BAR_HEIGHT} through {@code HudStatusBarHeightRegistry})</li>
  *   <li>armor row: {@code height - 55} .. {@code height - 47}</li>
  * </ul>
  * The vanilla experience level number is drawn after this element (its layer is attached after
- * {@code VanillaHudElements.INFO_BAR}), so it is allowed to overlap the crimson bar itself. The
- * crimson level number is therefore drawn to the left of its bar, vertically centred on the bar,
- * where the vanilla (centred) number can never reach it.
+ * {@code VanillaHudElements.INFO_BAR}), so it is drawn on top of the crimson bar. After unlock the
+ * vanilla number is translated down by {@link #VANILLA_NUMBER_SHIFT} in
+ * {@code RoadToLoopClient}; the crimson number is centred one gap above it, so the two numbers
+ * never overlap each other.
  */
 public final class CrimsonHud implements HudElement {
     private static final Identifier BACKGROUND = Identifier.withDefaultNamespace("hud/experience_bar_background");
@@ -37,8 +42,14 @@ public final class CrimsonHud implements HudElement {
     /** The vanilla bar starts at {@code height - 29}; one pixel of gap sits above it. */
     private static final int BAR_Y_FROM_BOTTOM = 29 + STATUS_BAR_HEIGHT;
 
-    /** Horizontal gap between the crimson level number and the left end of the bar. */
-    private static final int NUMBER_GAP = 3;
+    /** Top of the vanilla level number before the unlock shift (vanilla: height - 35). */
+    private static final int VANILLA_NUMBER_Y_FROM_BOTTOM = 35;
+
+    /** How far the vanilla level number moves down while the crimson bar is shown. */
+    public static final int VANILLA_NUMBER_SHIFT = 2;
+
+    /** Vertical gap between the crimson level number and the vanilla level number below it. */
+    private static final int NUMBER_STACK_GAP = 1;
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
@@ -75,15 +86,15 @@ public final class CrimsonHud implements HudElement {
         boolean hasExperience = minecraft.gameMode != null && minecraft.gameMode.hasExperience();
         if (level > 0 && hasExperience) {
             Component text = Component.translatable("gui.experience.level", level);
-            int numberX = x - NUMBER_GAP - minecraft.font.width(text);
-            int numberY = y - (minecraft.font.lineHeight - BAR_HEIGHT) / 2;
-            drawLevelNumber(graphics, minecraft, text, numberX, numberY);
+            int numberY = height - VANILLA_NUMBER_Y_FROM_BOTTOM + VANILLA_NUMBER_SHIFT
+                    - minecraft.font.lineHeight - NUMBER_STACK_GAP;
+            drawLevelNumber(graphics, minecraft, text, (width - minecraft.font.width(text)) / 2, numberY);
         }
     }
 
     /**
-     * Same shadow offsets and colour as the vanilla experience level number, but anchored to the
-     * left of the crimson bar instead of the horizontal centre of the screen.
+     * Same centring, shadow offsets and colour as the vanilla experience level number, placed
+     * directly above the (shifted) vanilla number.
      */
     private static void drawLevelNumber(GuiGraphicsExtractor graphics, Minecraft minecraft, Component text, int x, int y) {
         int color = 0xFFFF5555;
