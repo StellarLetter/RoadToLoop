@@ -1,4 +1,4 @@
-# AGENT.md — 朔望之路（roadtoloop）协作规范
+# AGENTS.md — 朔望之路（roadtoloop）协作规范
 
 本文件是本仓库所有 Agent / 协作者的强制约定。开始任何改动前先读本文件与 [README.md](README.md)；功能语义以
 [特殊附魔与经验体系实现计划.md](../../docs/特殊附魔与经验体系实现计划.md) 为准，README 记录已实现并验证过的行为。
