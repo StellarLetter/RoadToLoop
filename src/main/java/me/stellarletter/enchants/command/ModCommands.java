@@ -3,7 +3,6 @@ package me.stellarletter.enchants.command;
 import me.stellarletter.enchants.anvil.EilesAnvilItem;
 import me.stellarletter.enchants.anvil.EilesAnvilManager;
 import me.stellarletter.enchants.anvil.EilesAnvilStructure;
-import me.stellarletter.enchants.config.EnchDef;
 import me.stellarletter.enchants.config.ModConfig;
 import me.stellarletter.enchants.cost.CostKind;
 import me.stellarletter.enchants.cost.CostStatusData;
@@ -156,7 +155,6 @@ public final class ModCommands {
                 .requires(ADMIN_CHECK)
                 .executes(ctx -> {
             ModConfig.load();
-            EnchDef.load();
             EilesAnvilStructure.refresh();
             ctx.getSource().sendSuccess(() -> Component.literal("roadtoloop 配置已重新加载"), true);
             return 1;

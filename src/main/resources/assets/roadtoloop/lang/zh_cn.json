@@ -5,8 +5,6 @@
   "enchantment.roadtoloop.homing.desc": "射出的箭矢会有限度地追踪目标，但不会绕过障碍。",
   "enchantment.roadtoloop.rally": "重振",
   "enchantment.roadtoloop.rally.desc": "每级减少 10% 盾牌被破后的冷却时间。",
-  "enchantment.roadtoloop.special_protection": "特殊保护",
-  "enchantment.roadtoloop.special_protection.desc": "每级提供额外减伤，可突破原版保护 80% 的上限。",
   "item.roadtoloop.special_book": "特殊书",
   "roadtoloop.enchant.crimson_requirement": "猩红等级要求：%1$s",
   "roadtoloop.enchant.crimson_cost": "+ %1$s级猩红经验",

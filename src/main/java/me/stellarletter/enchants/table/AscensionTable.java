@@ -16,6 +16,7 @@ import java.util.Map;
  */
 public final class AscensionTable {
     private static final Map<ResourceKey<Enchantment>, Integer> TARGETS;
+    public static final String[] CUSTOM_ENCHANTMENTS = {"expansion", "homing", "rally"};
 
     static {
         Map<ResourceKey<Enchantment>, Integer> map = new LinkedHashMap<>();
