@@ -37,6 +37,12 @@ public final class ModConfig {
     /** 没装模组的客户端用计分板显示自定义药水效果。 */
     public static boolean potionScoreboardFallback = true;
     public static boolean debug = false;
+    /** 自定义伤害结算脚本开关。默认脚本与原版结算等价。 */
+    public static boolean damageScriptEnabled = true;
+    /** 伤害脚本文件；相对路径以 config 目录为基准。 */
+    public static String damageScriptFile = "roadtoloop-damage.script";
+    /** 是否在服务端每秒检测脚本文件变化并自动重载。 */
+    public static boolean damageScriptHotReload = true;
 
     /** 伊莱斯砧结构：下层底座的方块列表（逗号分隔，支持 #标签）。顶部固定为岩浆回退块。 */
     public static String eilesAnvilBaseBlocks = "#minecraft:anvil";
@@ -72,6 +78,12 @@ public final class ModConfig {
         peaceSpawnReduction = Math.clamp(readDouble("peaceSpawnReduction", peaceSpawnReduction), 0.0D, 1.0D);
         potionScoreboardFallback = readBoolean("potionScoreboardFallback", potionScoreboardFallback);
         debug = readBoolean("debug", debug);
+        damageScriptEnabled = readBoolean("damageScriptEnabled", damageScriptEnabled);
+        damageScriptFile = readString("damageScriptFile", damageScriptFile);
+        if (damageScriptFile.isEmpty()) {
+            damageScriptFile = "roadtoloop-damage.script";
+        }
+        damageScriptHotReload = readBoolean("damageScriptHotReload", damageScriptHotReload);
         eilesAnvilBaseBlocks = readString("eilesAnvilBaseBlocks", eilesAnvilBaseBlocks);
         eilesAnvilBrandLevel = Math.clamp(readInt("eilesAnvilBrandLevel", eilesAnvilBrandLevel), 1, 255);
         eilesAnvilScorchLevel = Math.clamp(readInt("eilesAnvilScorchLevel", eilesAnvilScorchLevel), 1, 255);
@@ -89,6 +101,9 @@ public final class ModConfig {
         properties.setProperty("peaceSpawnReduction", Double.toString(peaceSpawnReduction));
         properties.setProperty("potionScoreboardFallback", Boolean.toString(potionScoreboardFallback));
         properties.setProperty("debug", Boolean.toString(debug));
+        properties.setProperty("damageScriptEnabled", Boolean.toString(damageScriptEnabled));
+        properties.setProperty("damageScriptFile", damageScriptFile);
+        properties.setProperty("damageScriptHotReload", Boolean.toString(damageScriptHotReload));
         properties.setProperty("eilesAnvilBaseBlocks", eilesAnvilBaseBlocks);
         properties.setProperty("eilesAnvilBrandLevel", Integer.toString(eilesAnvilBrandLevel));
         properties.setProperty("eilesAnvilScorchLevel", Integer.toString(eilesAnvilScorchLevel));

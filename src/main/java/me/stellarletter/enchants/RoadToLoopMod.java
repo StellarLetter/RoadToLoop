@@ -9,6 +9,7 @@ import me.stellarletter.enchants.cost.CostAttachments;
 import me.stellarletter.enchants.cost.CostKind;
 import me.stellarletter.enchants.cost.CostStatusManager;
 import me.stellarletter.enchants.cost.MindDamageText;
+import me.stellarletter.enchants.damage.DamageScriptManager;
 import me.stellarletter.enchants.enchant.HomingHandler;
 import me.stellarletter.enchants.expansion.ExpansionInventory;
 import me.stellarletter.enchants.expansion.ExpansionStorage;
@@ -29,6 +30,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -38,6 +40,7 @@ public final class RoadToLoopMod implements ModInitializer {
     @Override
     public void onInitialize() {
         ModConfig.load();
+        configureDamageScript();
         EilesAnvilStructure.refresh();
         EilesDisplayPayload.init();
         CostAttachments.init();
@@ -104,6 +107,7 @@ public final class RoadToLoopMod implements ModInitializer {
                 CostStatusManager.serverTick(player);
             }
             if (++tickCounter % 20 == 0) {
+                DamageScriptManager.get().tick();
                 for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                     ExpansionStorage.dropOverflow(player);
                     CrimsonXpManager.refresh(player);
@@ -117,5 +121,14 @@ public final class RoadToLoopMod implements ModInitializer {
         });
 
         ModInfo.LOGGER.info("roadtoloop initialized");
+    }
+
+    /** 启动与 /roadtoloop reload 共用：按最新配置重新加载伤害脚本（必要时释放默认文件）。 */
+    public static void configureDamageScript() {
+        DamageScriptManager.get().configure(
+                FabricLoader.getInstance().getConfigDir(),
+                ModConfig.damageScriptEnabled,
+                ModConfig.damageScriptFile,
+                ModConfig.damageScriptHotReload);
     }
 }

@@ -1,5 +1,6 @@
 package me.stellarletter.enchants.command;
 
+import me.stellarletter.enchants.RoadToLoopMod;
 import me.stellarletter.enchants.anvil.EilesAnvilItem;
 import me.stellarletter.enchants.anvil.EilesAnvilManager;
 import me.stellarletter.enchants.anvil.EilesAnvilStructure;
@@ -8,6 +9,8 @@ import me.stellarletter.enchants.cost.CostKind;
 import me.stellarletter.enchants.cost.CostStatusData;
 import me.stellarletter.enchants.cost.CostStatusManager;
 import me.stellarletter.enchants.cost.ItemCosts;
+import me.stellarletter.enchants.damage.DamageScriptManager;
+import me.stellarletter.enchants.damage.DamageScriptStatus;
 import me.stellarletter.enchants.potion.ModPotions;
 import me.stellarletter.enchants.potion.PotionForm;
 import me.stellarletter.enchants.potion.PotionKind;
@@ -33,6 +36,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 
 public final class ModCommands {
     private ModCommands() {
@@ -155,10 +162,39 @@ public final class ModCommands {
                 .requires(ADMIN_CHECK)
                 .executes(ctx -> {
             ModConfig.load();
+            RoadToLoopMod.configureDamageScript();
             EilesAnvilStructure.refresh();
-            ctx.getSource().sendSuccess(() -> Component.literal("roadtoloop 配置已重新加载"), true);
+            DamageScriptStatus scriptStatus = DamageScriptManager.get().status();
+            String message = "roadtoloop 配置已重新加载；" + damageScriptSummary(scriptStatus);
+            if (scriptStatus.lastError() != null) {
+                ctx.getSource().sendFailure(Component.literal(message));
+                return 0;
+            }
+            ctx.getSource().sendSuccess(() -> Component.literal(message), true);
             return 1;
         }));
+
+        root.then(Commands.literal("damage")
+                .requires(ADMIN_CHECK)
+                .then(Commands.literal("reload")
+                        .executes(ctx -> {
+                            DamageScriptManager.get().reload();
+                            DamageScriptStatus status = DamageScriptManager.get().status();
+                            if (status.lastError() != null) {
+                                ctx.getSource().sendFailure(Component.literal(
+                                        "伤害脚本重载失败：" + status.lastError()));
+                                return 0;
+                            }
+                            ctx.getSource().sendSuccess(() -> Component.literal(
+                                    "伤害脚本已重新加载（第 " + status.revision() + " 版）"), true);
+                            return 1;
+                        }))
+                .then(Commands.literal("status")
+                        .executes(ctx -> {
+                            DamageScriptStatus status = DamageScriptManager.get().status();
+                            ctx.getSource().sendSuccess(() -> Component.literal(damageScriptDetails(status)), false);
+                            return 1;
+                        })));
 
         if (ModConfig.debug) {
             DebugCommands.register(root);
@@ -364,5 +400,45 @@ public final class ModCommands {
         CrimsonXpManager.setAbsorbed(target, true);
         ctx.getSource().sendSuccess(() -> Component.literal("已解锁 " + target.getGameProfile().name() + " 的猩红经验显示"), false);
         return 1;
+    }
+
+    private static final DateTimeFormatter SCRIPT_TIME_FORMAT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault());
+
+    private static String damageScriptSummary(DamageScriptStatus status) {
+        StringBuilder builder = new StringBuilder();
+        if (!status.enabled()) {
+            builder.append("伤害脚本已禁用");
+        } else if (status.loaded()) {
+            builder.append("伤害脚本已加载（第 ").append(status.revision()).append(" 版）");
+        } else {
+            builder.append("伤害脚本未加载");
+        }
+        if (status.lastError() != null) {
+            builder.append("；错误：").append(status.lastError());
+        }
+        return builder.toString();
+    }
+
+    private static String damageScriptDetails(DamageScriptStatus status) {
+        StringBuilder builder = new StringBuilder("伤害脚本状态：");
+        builder.append("\n启用：").append(status.enabled() ? "是" : "否");
+        builder.append("\n热重载：").append(status.hotReload() ? "开" : "关");
+        builder.append("\n文件：").append(status.file().isEmpty() ? "（未配置）" : status.file());
+        if (status.fileMissing()) {
+            builder.append("（当前不存在，沿用上一份有效脚本，若有）");
+        }
+        builder.append("\n已加载：").append(status.loaded() ? "是" : "否");
+        if (status.loaded()) {
+            builder.append("（第 ").append(status.revision()).append(" 版");
+            if (status.loadedAtMillis() > 0) {
+                builder.append("，")
+                        .append(SCRIPT_TIME_FORMAT.format(Instant.ofEpochMilli(status.loadedAtMillis())));
+            }
+            builder.append("）");
+        }
+        builder.append("\n最后错误：").append(status.lastError() == null ? "无" : status.lastError());
+        builder.append("\n最近运行错误：").append(status.lastRuntimeError() == null ? "无" : status.lastRuntimeError());
+        return builder.toString();
     }
 }
