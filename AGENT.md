@@ -23,12 +23,23 @@
 - Simple Voice Chat 仅以 `compileOnly` 引用本地 `mods/voicechat-fabric-2.6.28+26.4.jar`，不会打进本 mod；服务端没有 voicechat 时 `voicechat` 入口不会加载。
 - 资源：`src/main/resources/assets/roadtoloop/`、`data/roadtoloop/`。
 
-## 1. 修改流程：先 fork，完成后合并
+## 1. 修改流程：先给方案，再 fork，完成后合并
 
 **任何改动都不得直接在主工作区（master）进行。** 每个会话/任务从 master 切出一个独立分支和工作树
 （git worktree），在独立目录里工作；完成后 rebase、合并回 master，再清理。
 
-### 1.1 开始
+### 1.1 修改前：先给方案与修改范围
+
+**任何改动（代码、资源、数据 JSON、配置、构建脚本、文档）动手之前，必须先向用户给出简短方案和明确的修改范围，得到用户明确确认后才能开始修改。**
+
+- 方案至少写清：要解决/实现什么、怎么做（关键类/方法/Mixin、数据与网络格式变化）、影响面（玩家可见行为、有/无 mod 客户端、兼容性、配置与 README 等）、验证方式（`build`/单测/实机）以及已知风险与本次不做的事。
+- 修改范围要列出**具体文件/类清单**（如 `src/main/java/.../Xxx.java`、资源、`README.md`、本文件），并声明只改这些。只读调查（读代码、查日志、跑构建但不动文件）不需要确认。
+- 执行中如需改动清单之外的文件、需求有变化或发现范围扩大，先停下补充方案与范围，重新确认后再继续。
+- 委派子 Agent / 协作者时，方案与修改范围同样随任务下发，并只允许其修改范围内的文件。
+- 用户当次明确说“直接改、不用确认”时按其指示执行，但动手前仍要在同一轮回复里说明方案与修改范围。
+- 顺序：**方案 → 用户确认 → 按 §1.2 创建 worktree 与分支 → 修改**；本节优先于后文的 fork 流程。
+
+### 1.2 开始
 
 ```powershell
 cd D:\COSMOS\SMP\mods\SpecialEnchant
@@ -41,7 +52,7 @@ git worktree add ..\..\.worktrees\roadtoloop\<task-slug> -b agent/<task-slug> ma
 - 本仓库无远程，`master` 即主线；创建分支前先看 `git log -1 master` 是否是最新状态（其它会话可能刚合并过）。
 - 若 master 在你工作期间前进：`git rebase master`，解决冲突并重新构建、复测后再合并。
 
-### 1.2 提交
+### 1.3 提交
 
 - 每个逻辑变更（一个可独立描述的修复/功能/文档）完成后提交一次，不要把多件事混进一个 commit。格式沿用现有历史：
   `type(scope): 描述`（`feat` / `fix` / `docs` / `refactor` / `chore`）。
@@ -49,7 +60,7 @@ git worktree add ..\..\.worktrees\roadtoloop\<task-slug> -b agent/<task-slug> ma
 - 不提交构建产物（`build/`、`.gradle/`）、日志或密钥。
 - 不推送远程（本仓库无 remote；任何 push 都需用户明确要求）。
 
-### 1.3 合并
+### 1.4 合并
 
 ```powershell
 # 1. 在 worktree 里：rebase 到最新 master，重新构建通过
@@ -73,7 +84,7 @@ git branch -d agent/<task-slug>
 - ⚠️ `deployToTestServer` 的目标路径是相对**工程目录**的 `../../server/...`；在 `.worktrees/` 里运行会写到
   `D:\COSMOS\SMP\.worktrees\server\...`（错误位置）。**只能在主工作区、合并之后部署。**
 
-### 1.4 并行协作
+### 1.5 并行协作
 
 - 多个会话可各自持有独立 worktree/分支并行修改**不同位置**。改前先看 `git worktree list` 与最近合并，避免与进行中的任务
   改同一文件/同一段代码；可能重叠时先联系对方或用户。
@@ -151,6 +162,7 @@ $env:GRADLE_USER_HOME='D:\Gradle\home'
 
 ## 6. 收尾清单
 
+- [ ] 动手前已向用户给出方案与修改范围并获确认（或用户明确免除确认），且只改了范围内文件
 - [ ] 改动在独立 worktree/分支完成，commit 只含自己的文件
 - [ ] `./gradlew.bat build` 通过；UI 改动有实机截图/验证
 - [ ] README（及配置/命令/语言文件）已同步
