@@ -20,7 +20,7 @@ import java.util.List;
  *
  * <p>顶部在世界存储里是岩浆块（无 mod 客户端看到的就是岩浆块）；只有由「伊莱斯砧块」
  * 物品放置、记录在 {@link EilesAnvilData} 里的顶部位置才算数。模组客户端会看到
- * {@link EilesAnvilBlocks} 的新方块模型。</p>
+ * 模组客户端上的 {@link EilesAnvilBlocks} 显示模型（该方块仅在客户端注册）。</p>
  */
 public final class EilesAnvilStructure {
     private static final List<Block> BASE_BLOCKS = new ArrayList<>();

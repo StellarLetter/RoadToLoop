@@ -1,9 +1,11 @@
 package me.stellarletter.enchants.client;
 
 import me.stellarletter.enchants.ModInfo;
+import me.stellarletter.enchants.anvil.EilesAnvilBlocks;
 import me.stellarletter.enchants.cost.CostKind;
 import me.stellarletter.enchants.network.CostStatusPayload;
 import me.stellarletter.enchants.network.CrimsonSyncPayload;
+import me.stellarletter.enchants.network.EilesDisplayPayload;
 import me.stellarletter.enchants.network.PotionStatusPayload;
 import me.stellarletter.enchants.network.ShelfUiPayload;
 import me.stellarletter.enchants.network.SpecialShelvesPayload;
@@ -21,6 +23,18 @@ import net.minecraft.world.inventory.ChestMenu;
 public final class RoadToLoopClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        // 显示方块只在客户端注册；服务端版本不含这个方块，故不会出现在 registry sync 里。
+        EilesAnvilBlocks.init();
+        ClientPlayNetworking.registerGlobalReceiver(EilesDisplayPayload.TYPE, (payload, context) ->
+                context.client().execute(() -> {
+                    if (context.client().level == null) {
+                        return;
+                    }
+                    for (EilesDisplayPayload.Entry entry : payload.entries()) {
+                        context.client().level.setServerVerifiedBlockState(
+                                entry.pos(), EilesAnvilBlocks.state(entry.part()), 19);
+                    }
+                }));
         ClientPlayNetworking.registerGlobalReceiver(CrimsonSyncPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> ClientCrimsonState.set(payload)));
         ClientPlayNetworking.registerGlobalReceiver(SpecialShelvesPayload.TYPE, (payload, context) ->
