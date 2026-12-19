@@ -9,36 +9,31 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 /**
- * 伊莱斯砧的多方块结构：2×2×2，下层 4 块底座 + 上层 4 块顶部。
+ * 伊莱斯砧的多方块结构：2×2×2，下层 4 块底座（默认任意铁砧）+ 上层 4 块顶部。
  *
- * <p>为了不注册新方块（无 mod 客户端必须能进服），结构由原版方块组成；
- * 默认下层为任意铁砧（{@code #minecraft:anvil}），上层为岩浆块（熔岩纹理）。
- * 两侧都可以在配置里用逗号分隔的方块 ID / {@code #标签} 改掉。</p>
+ * <p>顶部在世界存储里是岩浆块（无 mod 客户端看到的就是岩浆块）；只有由「伊莱斯砧块」
+ * 物品放置、记录在 {@link EilesAnvilData} 里的顶部位置才算数。模组客户端会看到
+ * {@link EilesAnvilBlocks} 的新方块模型。</p>
  */
 public final class EilesAnvilStructure {
     private static final List<Block> BASE_BLOCKS = new ArrayList<>();
     private static final List<TagKey<Block>> BASE_TAGS = new ArrayList<>();
-    private static final List<Block> TOP_BLOCKS = new ArrayList<>();
-    private static final List<TagKey<Block>> TOP_TAGS = new ArrayList<>();
 
     private EilesAnvilStructure() {
     }
 
-    /** 重新解析配置里的方块列表（启动与 /roadtoloop reload 时调用）。 */
+    /** 重新解析配置里的底座方块列表（启动与 /roadtoloop reload 时调用）。 */
     public static void refresh() {
         BASE_BLOCKS.clear();
         BASE_TAGS.clear();
-        TOP_BLOCKS.clear();
-        TOP_TAGS.clear();
         parse(ModConfig.eilesAnvilBaseBlocks, BASE_BLOCKS, BASE_TAGS);
-        parse(ModConfig.eilesAnvilTopBlocks, TOP_BLOCKS, TOP_TAGS);
     }
 
     private static void parse(String spec, List<Block> blocks, List<TagKey<Block>> tags) {
@@ -67,13 +62,13 @@ public final class EilesAnvilStructure {
         }
     }
 
-    private static boolean matches(BlockState state, List<Block> blocks, List<TagKey<Block>> tags) {
-        for (Block block : blocks) {
+    private static boolean matchesBase(BlockState state) {
+        for (Block block : BASE_BLOCKS) {
             if (state.is(block)) {
                 return true;
             }
         }
-        for (TagKey<Block> tag : tags) {
+        for (TagKey<Block> tag : BASE_TAGS) {
             if (state.is(tag)) {
                 return true;
             }
@@ -81,32 +76,22 @@ public final class EilesAnvilStructure {
         return false;
     }
 
+    /** 顶部回退方块固定为岩浆块（新方块在无 mod 客户端的回退）。 */
+    public static boolean isTop(BlockState state) {
+        return state.is(Blocks.MAGMA_BLOCK);
+    }
+
     public static boolean isStructure(Level level, BlockPos anchor) {
         for (int x = 0; x < 2; x++) {
             for (int z = 0; z < 2; z++) {
-                if (!matches(level.getBlockState(anchor.offset(x, 0, z)), BASE_BLOCKS, BASE_TAGS)) {
+                if (!matchesBase(level.getBlockState(anchor.offset(x, 0, z)))) {
                     return false;
                 }
-                if (!matches(level.getBlockState(anchor.offset(x, 1, z)), TOP_BLOCKS, TOP_TAGS)) {
+                if (!isTop(level.getBlockState(anchor.offset(x, 1, z)))) {
                     return false;
                 }
             }
         }
         return true;
-    }
-
-    /** 点击了结构中的任意一块时，反推 2×2×2 的锚点（最小角）。 */
-    public static Optional<BlockPos> find(Level level, BlockPos clicked) {
-        for (int dx = 0; dx < 2; dx++) {
-            for (int dy = 0; dy < 2; dy++) {
-                for (int dz = 0; dz < 2; dz++) {
-                    BlockPos anchor = clicked.offset(-dx, -dy, -dz);
-                    if (isStructure(level, anchor)) {
-                        return Optional.of(anchor);
-                    }
-                }
-            }
-        }
-        return Optional.empty();
     }
 }

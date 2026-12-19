@@ -7,6 +7,7 @@ import me.stellarletter.enchants.mixin.AnvilMenuAccessor;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.entity.player.Inventory;
@@ -41,7 +42,8 @@ public final class EilesAnvilMenu extends AnvilMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return this.access.evaluate((level, pos) -> EilesAnvilStructure.isStructure(level, pos)
+        return this.access.evaluate((level, pos) -> level instanceof ServerLevel serverLevel
+                && EilesAnvilManager.isActive(serverLevel, pos)
                 && player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= 64.0D, true);
     }
 

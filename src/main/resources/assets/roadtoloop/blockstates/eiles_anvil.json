@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "part=0": { "model": "roadtoloop:block/eiles_anvil_big" },
+    "part=1": { "model": "roadtoloop:block/eiles_anvil_empty" },
+    "part=2": { "model": "roadtoloop:block/eiles_anvil_single" }
+  }
+}
