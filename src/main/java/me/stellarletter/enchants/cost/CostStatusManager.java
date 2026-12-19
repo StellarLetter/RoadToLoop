@@ -1,9 +1,11 @@
 package me.stellarletter.enchants.cost;
 
 import me.stellarletter.enchants.ModInfo;
+import me.stellarletter.enchants.network.CostNetworking;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -41,9 +43,6 @@ public final class CostStatusManager {
     private static final ResourceKey<DamageType> ABSOLUTE =
             ResourceKey.create(Registries.DAMAGE_TYPE, ModInfo.id("absolute"));
     private static final Identifier LIFE_DRAIN_MODIFIER = ModInfo.id("cost_life_drain");
-    private static final Identifier HEAVINESS_MODIFIER = ModInfo.id("cost_heaviness");
-    /** 原版疾跑是 +30% 移速；减退相同幅度，使疾跑不再比走路快（无 mod 客户端兜底）。 */
-    private static final double HEAVINESS_SPEED_OFFSET = -0.3D;
     /** 每 20 刻结算一次的“日出 / 孤独诅咒”节拍。 */
     private static final int SECOND = 20;
 
@@ -74,8 +73,10 @@ public final class CostStatusManager {
             ensureEternalWeakness(player);
         } else if (kind == CostKind.LIFE_DRAIN) {
             ensureLifeDrain(player, data.lifeDrainReduction());
-        } else if (kind == CostKind.HEAVINESS) {
-            ensureHeaviness(player, true);
+        }
+        CostNetworking.send(player, data);
+        if (kind == CostKind.HEAVINESS) {
+            syncClientHealth(player);
         }
     }
 
@@ -94,8 +95,10 @@ public final class CostStatusManager {
         player.setAttached(CostAttachments.STATUS, data);
         if (kind == CostKind.ETERNAL_WEAKNESS) {
             player.removeEffect(MobEffects.WEAKNESS);
-        } else if (kind == CostKind.HEAVINESS) {
-            ensureHeaviness(player, false);
+        }
+        CostNetworking.send(player, data);
+        if (kind == CostKind.HEAVINESS) {
+            syncClientHealth(player);
         }
     }
 
@@ -104,19 +107,23 @@ public final class CostStatusManager {
         CostStatusData old = get(player);
         player.setAttached(CostAttachments.STATUS, CostStatusData.EMPTY);
         ensureLifeDrain(player, 0);
-        ensureHeaviness(player, false);
         if (old.has(CostKind.ETERNAL_WEAKNESS)) {
             player.removeEffect(MobEffects.WEAKNESS);
         }
+        CostNetworking.send(player, CostStatusData.EMPTY);
+        syncClientHealth(player);
     }
 
     /** 玩家进入服务器 / 重生：重新应用那些需要落到属性或原版效果上的代价。 */
     public static void onJoin(ServerPlayer player) {
         CostStatusData data = get(player);
         ensureLifeDrain(player, data.lifeDrainReduction());
-        ensureHeaviness(player, data.has(CostKind.HEAVINESS));
         if (data.has(CostKind.ETERNAL_WEAKNESS)) {
             ensureEternalWeakness(player);
+        }
+        CostNetworking.send(player, data);
+        if (data.has(CostKind.HEAVINESS)) {
+            syncClientHealth(player);
         }
     }
 
@@ -143,7 +150,6 @@ public final class CostStatusManager {
         if (data.has(CostKind.HEAVINESS) && player.isSprinting()) {
             player.setSprinting(false);
         }
-        ensureHeaviness(player, data.has(CostKind.HEAVINESS));
         if (data.has(CostKind.DECAY)) {
             if (player.getFoodData().getFoodLevel() != 1) {
                 player.getFoodData().setFoodLevel(1);
@@ -193,18 +199,35 @@ public final class CostStatusManager {
             data = data.withLifeDrainTicks(0);
         }
 
-        if (player.tickCount % SECOND == 0) {
-            if (data.has(CostKind.LONELINESS_CURSE)) {
-                applyLonelinessCurse(player, data.level(CostKind.LONELINESS_CURSE));
-            }
-            if (data.has(CostKind.FORGETTING_CURSE)) {
-                data = checkForgettingCurse(player, data);
-            }
+        if (player.tickCount % SECOND == 0 && data.has(CostKind.LONELINESS_CURSE)) {
+            applyLonelinessCurse(player, data.level(CostKind.LONELINESS_CURSE));
         }
 
         if (!data.equals(old)) {
             player.setAttached(CostAttachments.STATUS, data);
         }
+        if (player.tickCount % 20 == 0) {
+            CostNetworking.send(player, data);
+            if (data.has(CostKind.HEAVINESS)) {
+                syncClientHealth(player);
+            }
+        }
+    }
+
+    /**
+     * 原版只在生命/饱食度数值发生变化时发送 {@code ClientboundSetHealthPacket}。
+     * 沉重对无 mod 客户端的饱食度遮盖需要每秒主动重发一次，否则刚施加/重发后
+     * 客户端看不到被压低的饱食度，也就仍能开始疾跑。包的改写由
+     * {@code ServerPacketCostMixin} 完成。
+     */
+    private static void syncClientHealth(ServerPlayer player) {
+        if (CostNetworking.hasModClient(player)) {
+            return;
+        }
+        player.connection.send(new ClientboundSetHealthPacket(
+                player.getHealth(),
+                player.getFoodData().getFoodLevel(),
+                player.getFoodData().getSaturationLevel()));
     }
 
     /** 其他玩家每隔 10n 格内有任何其他玩家时，范围内所有其他玩家每秒受 1 点绝对伤害。 */
@@ -228,29 +251,6 @@ public final class CostStatusManager {
         }
     }
 
-    /**
-     * 遗忘诅咒：日出（世界时间 0 点后的第一个 20 刻窗口）时通知其他玩家，
-     * “忘记”本身由玩家演绎表现，这里只给出日出提示。
-     */
-    private static CostStatusData checkForgettingCurse(ServerPlayer cursed, CostStatusData data) {
-        long time = cursed.level().getOverworldClockTime();
-        long day = Math.floorDiv(time, 24000L);
-        long timeOfDay = Math.floorMod(time, 24000L);
-        if (timeOfDay >= SECOND || day == data.forgettingCurseDay()) {
-            return data;
-        }
-        Component message = Component.translatableWithFallback(
-                "roadtoloop.cost.forgetting_curse.sunrise",
-                "日出之时，所有其他玩家忘记了关于 %s 的一切",
-                cursed.getDisplayName());
-        for (ServerPlayer other : cursed.level().players()) {
-            if (other != cursed) {
-                other.sendSystemMessage(message);
-            }
-        }
-        return data.withForgettingCurseDay(day);
-    }
-
     /** 物品栏（不含装备栏）或副手里的最高灼热等级。 */
     public static int highestHeldScorch(ServerPlayer player) {
         int highest = 0;
@@ -269,22 +269,6 @@ public final class CostStatusManager {
         int amplifier = current == null ? 0 : current.getAmplifier();
         player.addEffect(new MobEffectInstance(
                 MobEffects.WEAKNESS, MobEffectInstance.INFINITE_DURATION, amplifier, false, false, true));
-    }
-
-    private static void ensureHeaviness(ServerPlayer player, boolean active) {
-        AttributeInstance instance = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (instance == null) {
-            return;
-        }
-        AttributeModifier existing = instance.getModifier(HEAVINESS_MODIFIER);
-        if (active) {
-            if (existing == null || existing.amount() != HEAVINESS_SPEED_OFFSET) {
-                instance.addOrUpdateTransientModifier(new AttributeModifier(
-                        HEAVINESS_MODIFIER, HEAVINESS_SPEED_OFFSET, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-            }
-        } else if (existing != null) {
-            instance.removeModifier(HEAVINESS_MODIFIER);
-        }
     }
 
     private static void ensureLifeDrain(ServerPlayer player, int reduction) {
