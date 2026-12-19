@@ -4,6 +4,7 @@ import me.stellarletter.enchants.anvil.EilesAnvilEvents;
 import me.stellarletter.enchants.anvil.EilesAnvilManager;
 import me.stellarletter.enchants.anvil.EilesAnvilStructure;
 import me.stellarletter.enchants.command.ModCommands;
+import me.stellarletter.enchants.config.EnchDef;
 import me.stellarletter.enchants.config.ModConfig;
 import me.stellarletter.enchants.cost.CostAttachments;
 import me.stellarletter.enchants.cost.CostKind;
@@ -38,6 +39,7 @@ public final class RoadToLoopMod implements ModInitializer {
     @Override
     public void onInitialize() {
         ModConfig.load();
+        EnchDef.load();
         EilesAnvilStructure.refresh();
         EilesDisplayPayload.init();
         CostAttachments.init();
