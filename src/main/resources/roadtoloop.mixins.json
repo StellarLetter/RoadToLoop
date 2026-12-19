@@ -15,6 +15,7 @@
     "LivingEntityAddEffectMixin",
     "LivingEntityClearEffectsMixin",
     "LivingEntityFallFlyingMixin",
+    "LivingEntityMagicAbsorbMixin",
     "MobFinalizeSpawnMixin",
     "NaturalSpawnerMixin",
     "PlayerBlockUsingItemMixin",
