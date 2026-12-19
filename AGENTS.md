@@ -19,7 +19,7 @@
 - `xp/` 猩红经验数据、掉落/吸收、记分板回退；`table/` 特殊报价生成与门槛判定；
 - `shelf/` 特殊书架；`enchant/` 自定义附魔（expansion / homing / rally）；
 - `anvil/` 伊莱斯砧多方块、物品、显示方块与结构同步；显示方块 `roadtoloop:eiles_anvil` **只在客户端注册**（服务端用 `EilesDisplayPayload` 发送假显示状态，保证无 mod/Fabric API 客户端 registry sync 不被踢）；`cost/` 永久代价、物品烙印/灼热、文字乱码；
-- `damage/` 自定义伤害结算脚本（Python 风格精简语言、原始实体/装备快照、默认脚本生成与热重载）；`mixin/` 的 `LivingEntityDamageScriptMixin` 与 `PlayerDamageScriptMixin` 是结算入口（玩家的 `actuallyHurt` 是不调用 super 的重写，单独注入）；
+- `damage/` 自定义伤害结算脚本（Python 风格精简语言、原始实体/装备快照、默认脚本用脚本显式重写原版 26.4 伤害公式、默认脚本生成与热重载）；`mixin/` 的 `LivingEntityDamageScriptMixin` 与 `PlayerDamageScriptMixin` 是结算入口（玩家的 `actuallyHurt` 是不调用 super 的重写，单独注入）；
 - `compat/` 可选的 Simple Voice Chat 服务端集成；`client/` 猩红 HUD、附魔台显示、书架界面、客户端代价状态；`mixin/` 原版注入点；`network/` 仅在客户端注册通道后发送的 payload；
 - Simple Voice Chat 仅以 `compileOnly` 引用本地 `mods/voicechat-fabric-2.6.28+26.4.jar`，不会打进本 mod；服务端没有 voicechat 时 `voicechat` 入口不会加载。
 - 资源：`src/main/resources/assets/roadtoloop/`、`data/roadtoloop/`。

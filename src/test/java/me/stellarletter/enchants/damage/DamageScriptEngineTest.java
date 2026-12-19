@@ -18,31 +18,133 @@ class DamageScriptEngineTest {
     private static final DamageScriptEngine ENGINE = new DamageScriptEngine();
 
     @Test
-    void defaultScriptMatchesVanillaSettlement() throws Exception {
+    void defaultScriptExplicitlyRewritesVanillaArmorProtectionAndAbsorption() throws Exception {
         String source = defaultScriptSource();
-        List<String> calls = new ArrayList<>();
+        List<String> sideEffects = new ArrayList<>();
+        List<List<Object>> resistanceStats = new ArrayList<>();
         Map<String, DamageScriptFunction> helpers = Map.of(
-                "vanilla_armor", arguments -> {
-                    calls.add("armor");
-                    return (Double) arguments.get(0) * 0.8D;
+                "hurt_armor", arguments -> {
+                    sideEffects.add("armor:" + arguments.get(0));
+                    return null;
                 },
-                "vanilla_magic", arguments -> {
-                    calls.add("magic");
-                    return (Double) arguments.get(0) * 0.7D;
+                "award_resistance_stats", arguments -> {
+                    resistanceStats.add(List.copyOf(arguments));
+                    return null;
                 });
+
+        Map<String, Object> target = new LinkedHashMap<>();
+        target.put("armor_value", 10.0D);
+        target.put("toughness_value", 4.0D);
+        target.put("absorption", 5.0D);
+        target.put("effects", List.of());
+        target.put("equipment", Map.of(
+                "chest", Map.of("enchantments", List.of(
+                        Map.of("id", "minecraft:protection", "level", 4.0D)))));
 
         Map<String, Object> variables = new LinkedHashMap<>();
         variables.put("raw_damage", 10.0D);
-        variables.put("target", Map.of("absorption", 5.0D));
-        variables.put("source", Map.of());
+        variables.put("target", target);
+        variables.put("source", baseSource());
         variables.put("world", Map.of());
 
         DamageScriptResult result = ENGINE.execute(ENGINE.compile(source), variables, helpers, message -> {
         });
 
-        assertEquals(List.of("armor", "magic"), calls);
-        assertEquals(0.6D, result.finalDamage(), 1.0E-9);
+        // 10 → 护甲 10/韧性 4：10 * (1 - clamp(10 - 10 / 3, 2, 20) / 25) = 7.333…；
+        // Protection IV 提供 4 点附魔保护：7.333… * (1 - 4 / 25) = 6.16；吸收盾 5 → 扣血 1.16。
+        assertEquals(1.16D, result.finalDamage(), 1.0E-9);
         assertEquals(5.0D, result.absorbedDamage(), 1.0E-9);
+        assertEquals(List.of("armor:10.0"), sideEffects);
+        assertTrue(resistanceStats.isEmpty());
+    }
+
+    @Test
+    void defaultScriptReadsResistanceBreachAndFireProtectionFromRawData() throws Exception {
+        List<List<Object>> resistanceStats = new ArrayList<>();
+        Map<String, DamageScriptFunction> helpers = Map.of(
+                "hurt_armor", arguments -> null,
+                "award_resistance_stats", arguments -> {
+                    resistanceStats.add(List.copyOf(arguments));
+                    return null;
+                });
+
+        Map<String, Object> weapon = new LinkedHashMap<>();
+        weapon.put("empty", false);
+        weapon.put("enchantments", List.of(
+                Map.of("id", "minecraft:breach", "level", 2.0D)));
+
+        Map<String, Object> target = new LinkedHashMap<>();
+        target.put("armor_value", 10.0D);
+        target.put("toughness_value", 4.0D);
+        target.put("absorption", 0.0D);
+        target.put("effects", List.of(
+                Map.of("id", "minecraft:resistance", "amplifier", 1.0D)));
+        target.put("equipment", Map.of(
+                "chest", Map.of("enchantments", List.of(
+                        Map.of("id", "minecraft:fire_protection", "level", 2.0D)))));
+
+        Map<String, Object> source = baseSource();
+        source.put("is_fire", true);
+        source.put("weapon", weapon);
+
+        Map<String, Object> variables = new LinkedHashMap<>();
+        variables.put("raw_damage", 10.0D);
+        variables.put("target", target);
+        variables.put("source", source);
+        variables.put("world", Map.of());
+
+        DamageScriptResult result = ENGINE.execute(
+                ENGINE.compile(defaultScriptSource()), variables, helpers, message -> {
+                });
+
+        // Breach II 使护甲有效性 0.2666… - 0.30 → 0，抗性 II ×0.6，火焰保护 II 提供 4 点保护 ×0.84。
+        assertEquals(5.04D, result.finalDamage(), 1.0E-9);
+        assertEquals(0.0D, result.absorbedDamage(), 1.0E-9);
+        assertEquals(List.of(List.of(10.0D, 6.0D)), resistanceStats);
+    }
+
+    @Test
+    void defaultScriptSkipsArmorAndMagicWhenBypassed() throws Exception {
+        List<String> calls = new ArrayList<>();
+        Map<String, DamageScriptFunction> helpers = Map.of(
+                "hurt_armor", arguments -> {
+                    calls.add("armor");
+                    return null;
+                },
+                "award_resistance_stats", arguments -> {
+                    calls.add("stats");
+                    return null;
+                });
+
+        Map<String, Object> target = new LinkedHashMap<>();
+        target.put("armor_value", 20.0D);
+        target.put("toughness_value", 0.0D);
+        target.put("absorption", 2.0D);
+        target.put("effects", List.of(
+                Map.of("id", "minecraft:resistance", "amplifier", 4.0D)));
+        target.put("equipment", Map.of(
+                "chest", Map.of("enchantments", List.of(
+                        Map.of("id", "minecraft:protection", "level", 4.0D)))));
+
+        Map<String, Object> source = baseSource();
+        source.put("bypasses_armor", true);
+        source.put("bypasses_effects", true);
+        source.put("bypasses_resistance", true);
+        source.put("bypasses_enchantments", true);
+
+        Map<String, Object> variables = new LinkedHashMap<>();
+        variables.put("raw_damage", 7.0D);
+        variables.put("target", target);
+        variables.put("source", source);
+        variables.put("world", Map.of());
+
+        DamageScriptResult result = ENGINE.execute(
+                ENGINE.compile(defaultScriptSource()), variables, helpers, message -> {
+                });
+
+        assertEquals(5.0D, result.finalDamage(), 1.0E-9);
+        assertEquals(2.0D, result.absorbedDamage(), 1.0E-9);
+        assertTrue(calls.isEmpty());
     }
 
     @Test
@@ -158,6 +260,22 @@ class DamageScriptEngineTest {
         DamageScriptException error = assertThrows(DamageScriptException.class,
                 () -> ENGINE.compile("x = [1, 2\ny = 3\n"));
         assertTrue(error.line() > 0, error.describe());
+    }
+
+    private static Map<String, Object> baseSource() {
+        Map<String, Object> source = new LinkedHashMap<>();
+        source.put("tags", List.of());
+        source.put("bypasses_armor", false);
+        source.put("bypasses_effects", false);
+        source.put("bypasses_resistance", false);
+        source.put("bypasses_enchantments", false);
+        source.put("bypasses_invulnerability", false);
+        source.put("is_fire", false);
+        source.put("is_projectile", false);
+        source.put("is_explosion", false);
+        source.put("is_fall", false);
+        source.put("weapon", null);
+        return source;
     }
 
     private static DamageScriptResult execute(

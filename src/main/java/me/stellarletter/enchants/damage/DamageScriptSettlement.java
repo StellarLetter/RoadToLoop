@@ -1,6 +1,8 @@
 package me.stellarletter.enchants.damage;
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -32,6 +34,15 @@ public final class DamageScriptSettlement {
                 access.roadtoloop$hurtArmor(source, numberArg(arguments, "hurt_armor"));
                 return null;
             });
+            functions.put("award_resistance_stats", arguments -> {
+                if (arguments.size() != 2) {
+                    throw new DamageScriptException("award_resistance_stats 需要 2 个数字参数：减伤前、减伤后");
+                }
+                float before = numberAt(arguments, 0, "award_resistance_stats");
+                float after = numberAt(arguments, 1, "award_resistance_stats");
+                awardResistanceStats(target, source, before, after);
+                return null;
+            });
             return DamageScriptManager.get().evaluate(variables, functions);
         } catch (DamageScriptException e) {
             DamageScriptManager.get().recordRuntimeFailure(e);
@@ -48,12 +59,30 @@ public final class DamageScriptSettlement {
         if (arguments.size() != 1) {
             throw new DamageScriptException(function + " 需要 1 个数字参数");
         }
-        if (!(arguments.get(0) instanceof Double number)) {
+        return numberAt(arguments, 0, function);
+    }
+
+    private static float numberAt(List<Object> arguments, int index, String function) throws DamageScriptException {
+        if (!(arguments.get(index) instanceof Double number)) {
             throw new DamageScriptException(function + " 的参数必须是数字");
         }
         if (!Double.isFinite(number)) {
             throw new DamageScriptException(function + " 的参数必须是有限数字");
         }
         return number.floatValue();
+    }
+
+    /** 复现 getDamageAfterMagicAbsorb 的 DAMAGE_RESISTED / DAMAGE_DEALT_RESISTED 统计副作用。 */
+    private static void awardResistanceStats(
+            LivingEntity target, DamageSource source, float before, float after) {
+        float resisted = before - after;
+        if (resisted <= 0.0F || resisted >= 3.4028235E37F) {
+            return;
+        }
+        if (target instanceof ServerPlayer player) {
+            player.awardStat(Stats.DAMAGE_RESISTED, Math.round(resisted * 10.0F));
+        } else if (source.getEntity() instanceof ServerPlayer attacker) {
+            attacker.awardStat(Stats.DAMAGE_DEALT_RESISTED, Math.round(resisted * 10.0F));
+        }
     }
 }
