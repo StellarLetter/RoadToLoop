@@ -6,7 +6,8 @@ Minecraft **26.4** Fabric mod implementing the special enchanting/crimson-experi
 ## Features
 
 - **Ascension enchantments** above vanilla maximum levels, using the handwritten list:
-  - Blast Protection / Projectile Protection / Protection / Feather Falling / Breach / Piercing: up to **VII**
+  - Protection / Blast Protection / Projectile Protection / Feather Falling: up to **VI**
+  - Breach / Piercing: up to **VII**
   - Fire Aspect / Punch / Knockback: up to **V**
   - Looting / Lunge / Quick Charge / Riptide / Unbreaking / Sweeping Edge: up to **V**
   - Density / Efficiency / Smite: up to **VII**
