@@ -19,7 +19,10 @@
     "NaturalSpawnerMixin",
     "PlayerBlockUsingItemMixin",
     "PlayerCanGlideMixin",
-    "PlayerCostMixin"
+    "PlayerCostMixin",
+    "ServerPacketCostMixin",
+    "ServerPlayerMindDamageMixin",
+    "SignBlockEntityMindDamageMixin"
   ],
   "client": [
     "AbstractContainerScreenAccessor",
@@ -31,6 +34,7 @@
     "ExperienceOrbRendererMixin",
     "InventoryMenuClientMixin",
     "InventoryScreenExpansionMixin",
+    "LocalPlayerCostMixin",
     "PotionContentsTooltipMixin"
   ],
   "injectors": {

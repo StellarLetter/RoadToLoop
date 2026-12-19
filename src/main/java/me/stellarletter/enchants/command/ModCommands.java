@@ -1,5 +1,7 @@
 package me.stellarletter.enchants.command;
 
+import me.stellarletter.enchants.anvil.EilesAnvilItem;
+import me.stellarletter.enchants.anvil.EilesAnvilManager;
 import me.stellarletter.enchants.anvil.EilesAnvilStructure;
 import me.stellarletter.enchants.config.ModConfig;
 import me.stellarletter.enchants.cost.CostKind;
@@ -25,9 +27,12 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 
 public final class ModCommands {
     private ModCommands() {
@@ -54,6 +59,20 @@ public final class ModCommands {
                 .executes(ctx -> giveBook(ctx, ctx.getSource().getPlayerOrException()))
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(ctx -> giveBook(ctx, EntityArgument.getPlayer(ctx, "player")))));
+
+        root.then(Commands.literal("anvil")
+                .requires(ADMIN_CHECK)
+                .executes(ctx -> giveEilesBlock(ctx, ctx.getSource().getPlayerOrException()))
+                .then(Commands.argument("player", EntityArgument.player())
+                        .executes(ctx -> giveEilesBlock(ctx, EntityArgument.getPlayer(ctx, "player"))))
+                .then(Commands.literal("build")
+                        .then(Commands.argument("x", IntegerArgument.integer())
+                                .then(Commands.argument("y", IntegerArgument.integer())
+                                        .then(Commands.argument("z", IntegerArgument.integer())
+                                                .executes(ctx -> buildEilesAnvil(ctx,
+                                                        IntegerArgument.getInteger(ctx, "x"),
+                                                        IntegerArgument.getInteger(ctx, "y"),
+                                                        IntegerArgument.getInteger(ctx, "z"))))))));
 
         root.then(Commands.literal("xp")
                 .requires(ADMIN_CHECK)
@@ -154,6 +173,34 @@ public final class ModCommands {
             target.spawnAtLocation(target.level(), stack);
         }
         ctx.getSource().sendSuccess(() -> Component.literal("已给予 " + target.getGameProfile().name() + " 特殊书"), false);
+        return 1;
+    }
+
+    private static int giveEilesBlock(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
+        // 一个完整伊莱斯砧需要 4 个顶部方块，直接给一组方便搭建。
+        ItemStack stack = EilesAnvilItem.create();
+        stack.setCount(4);
+        if (!target.getInventory().add(stack)) {
+            target.spawnAtLocation(target.level(), stack);
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                "已给予 " + target.getGameProfile().name() + " 4 个伊莱斯砧块（放在 4 块铁砧上方）"), false);
+        return 1;
+    }
+
+    private static int buildEilesAnvil(CommandContext<CommandSourceStack> ctx, int x, int y, int z) {
+        ServerLevel level = ctx.getSource().getLevel();
+        BlockPos anchor = new BlockPos(x, y, z);
+        for (int dx = 0; dx < 2; dx++) {
+            for (int dz = 0; dz < 2; dz++) {
+                level.setBlock(anchor.offset(dx, 0, dz), Blocks.ANVIL.defaultBlockState(), 3);
+                BlockPos top = anchor.offset(dx, 1, dz);
+                level.setBlock(top, Blocks.MAGMA_BLOCK.defaultBlockState(), 3);
+                EilesAnvilManager.mark(level, top);
+            }
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                "已在 " + x + " " + y + " " + z + " 放置伊莱斯砧（4 铁砧 + 4 伊莱斯块）"), true);
         return 1;
     }
 
