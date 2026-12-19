@@ -15,7 +15,9 @@ public final class EnchantmentUtil {
     }
 
     public static int level(Level level, ItemStack stack, ResourceKey<Enchantment> key) {
-        if (stack.isEmpty()) {
+        // 26.4 的 AbstractArrow#getWeaponItem() 会把从未记录武器的箭返回为 null
+        // （刷新/发射器/骷髅箭、弓损坏后等），这里与空栈一样视为没有附魔。
+        if (stack == null || stack.isEmpty()) {
             return 0;
         }
         var registry = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);

@@ -81,7 +81,14 @@ public final class HomingHandler {
         if (!(arrow.level() instanceof ServerLevel level)) {
             return;
         }
-        int enchantLevel = EnchantmentUtil.level(level, arrow.getWeaponItem(), ModInfo.enchantment("homing"));
+        // 原版 firedFromWeapon 对非玩家武器射出的箭（骷髅、发射器、旧存档等）是 null，
+        // getWeaponItem() 不再像旧版本那样回退成 EMPTY，必须先判空。
+        ItemStack weapon = arrow.getWeaponItem();
+        if (weapon == null || weapon.isEmpty()) {
+            STATES.remove(arrow);
+            return;
+        }
+        int enchantLevel = EnchantmentUtil.level(level, weapon, ModInfo.enchantment("homing"));
         if (enchantLevel <= 0) {
             STATES.remove(arrow);
             return;
