@@ -1,6 +1,5 @@
 package me.stellarletter.enchants;
 
-import me.stellarletter.enchants.anvil.EilesAnvilBlocks;
 import me.stellarletter.enchants.anvil.EilesAnvilEvents;
 import me.stellarletter.enchants.anvil.EilesAnvilManager;
 import me.stellarletter.enchants.anvil.EilesAnvilStructure;
@@ -15,6 +14,7 @@ import me.stellarletter.enchants.expansion.ExpansionInventory;
 import me.stellarletter.enchants.expansion.ExpansionStorage;
 import me.stellarletter.enchants.network.CostNetworking;
 import me.stellarletter.enchants.network.CrimsonNetworking;
+import me.stellarletter.enchants.network.EilesDisplayPayload;
 import me.stellarletter.enchants.network.PotionNetworking;
 import me.stellarletter.enchants.potion.PotionAttachments;
 import me.stellarletter.enchants.potion.PotionScoreboard;
@@ -39,7 +39,7 @@ public final class RoadToLoopMod implements ModInitializer {
     public void onInitialize() {
         ModConfig.load();
         EilesAnvilStructure.refresh();
-        EilesAnvilBlocks.init();
+        EilesDisplayPayload.init();
         CostAttachments.init();
         CostNetworking.init();
         EilesAnvilEvents.init();

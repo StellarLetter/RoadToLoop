@@ -1,6 +1,7 @@
 package me.stellarletter.enchants.anvil;
 
-import me.stellarletter.enchants.network.CostNetworking;
+import me.stellarletter.enchants.network.EilesDisplayPayload;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.resources.ResourceKey;
@@ -8,10 +9,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -30,7 +32,7 @@ public final class EilesAnvilManager {
     private static final int SYNC_RANGE = 128;
     private static final Map<UUID, SyncState> SYNC_STATES = new HashMap<>();
 
-    private record SyncState(ResourceKey<Level> dimension, Map<BlockPos, BlockState> sent) {
+    private record SyncState(ResourceKey<Level> dimension, Set<BlockPos> sent) {
     }
 
     private EilesAnvilManager() {
@@ -93,7 +95,7 @@ public final class EilesAnvilManager {
             validate(level);
         }
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (!CostNetworking.hasModClient(player)) {
+            if (!ServerPlayNetworking.canSend(player, EilesDisplayPayload.TYPE)) {
                 SYNC_STATES.remove(player.getUUID());
                 continue;
             }
@@ -132,7 +134,7 @@ public final class EilesAnvilManager {
             }
         }
 
-        Map<BlockPos, BlockState> desired = new HashMap<>();
+        Map<BlockPos, Integer> desired = new HashMap<>();
         Set<BlockPos> coveredTops = new HashSet<>();
         for (BlockPos anchor : anchors) {
             for (int x = 0; x < 2; x++) {
@@ -142,7 +144,7 @@ public final class EilesAnvilManager {
                         int part = (x == 0 && y == 0 && z == 0)
                                 ? EilesAnvilBlock.BIG_MODEL
                                 : EilesAnvilBlock.INVISIBLE_PART;
-                        desired.put(pos, EilesAnvilBlocks.state(part));
+                        desired.put(pos, part);
                         if (y == 1) {
                             coveredTops.add(pos);
                         }
@@ -152,22 +154,26 @@ public final class EilesAnvilManager {
         }
         for (BlockPos top : data.copySet()) {
             if (top.distSqr(origin) <= rangeSq && !coveredTops.contains(top)) {
-                desired.put(top, EilesAnvilBlocks.state(EilesAnvilBlock.SINGLE));
+                desired.put(top, EilesAnvilBlock.SINGLE);
             }
         }
 
-        // 撤销之前发过、现在不再需要的新方块状态。
+        // 撤销之前发过、现在不再需要的假方块：发回服务端世界里的真实（原版）方块状态。
         if (old != null) {
-            for (BlockPos pos : old.sent().keySet()) {
+            for (BlockPos pos : old.sent()) {
                 if (!desired.containsKey(pos)) {
                     player.connection.send(new ClientboundBlockUpdatePacket(pos, level.getBlockState(pos)));
                 }
             }
         }
-        // 每次都重发一遍，防止客户端区块重载后丢失假方块状态。
-        for (Map.Entry<BlockPos, BlockState> entry : desired.entrySet()) {
-            player.connection.send(new ClientboundBlockUpdatePacket(entry.getKey(), entry.getValue()));
+        // 每次都重发一遍显示状态，防止客户端区块重载后丢失假方块。
+        if (!desired.isEmpty()) {
+            List<EilesDisplayPayload.Entry> entries = new ArrayList<>(desired.size());
+            for (Map.Entry<BlockPos, Integer> entry : desired.entrySet()) {
+                entries.add(new EilesDisplayPayload.Entry(entry.getKey(), entry.getValue()));
+            }
+            ServerPlayNetworking.send(player, new EilesDisplayPayload(List.copyOf(entries)));
         }
-        SYNC_STATES.put(uuid, new SyncState(level.dimension(), desired));
+        SYNC_STATES.put(uuid, new SyncState(level.dimension(), Set.copyOf(desired.keySet())));
     }
 }

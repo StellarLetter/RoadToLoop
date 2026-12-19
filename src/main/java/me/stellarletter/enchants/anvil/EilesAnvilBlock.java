@@ -6,7 +6,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 /**
- * 伊莱斯砧的「新方块」。它只以假方块状态的形式发给装了模组的客户端：
+ * 伊莱斯砧的「新方块」——只在客户端注册，服务端世界存储始终是原版回退方块。
+ * 客户端通过 {@code EilesDisplayPayload} 把指定位置设置成下面的显示状态：
  * <ul>
  *   <li>{@code part=0}: 2×2×2 合并后的整体模型（放在锚点）；</li>
  *   <li>{@code part=1}: 不可见占位（放在其余 7 格，挡住下面的原版回退方块）；</li>
