@@ -38,7 +38,7 @@ public final class EnchantmentUtil {
 
     /**
      * A "special" enchantment is either a custom enchantment or a level above the registered
-     * vanilla maximum. Special enchantment names are always shown in red.
+     * vanilla maximum. Special enchantment names are always shown in pink (light purple).
      */
     public static boolean isSpecial(Holder<Enchantment> enchantment, int level) {
         return isCustom(enchantment) || isOverLimit(level, enchantment.value().getMaxLevel());

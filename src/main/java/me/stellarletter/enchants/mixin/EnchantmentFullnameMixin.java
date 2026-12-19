@@ -12,8 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Special enchantment names (the mod's custom enchantments and any level above the registered
- * vanilla maximum) are always red, like vanilla curses. This covers item and enchanted-book
- * tooltips and the enchanting-table offer clue, which all build their text through
+ * vanilla maximum) are always pink, like vanilla curses but in light purple. This covers item and
+ * enchanted-book tooltips and the enchanting-table offer clue, which all build their text through
  * {@link Enchantment#getFullname(Holder, int)}. Display only: server data is unchanged.
  */
 @Mixin(Enchantment.class)
@@ -25,7 +25,7 @@ public abstract class EnchantmentFullnameMixin {
             CallbackInfoReturnable<Component> cir
     ) {
         if (EnchantmentUtil.isSpecial(enchantment, level)) {
-            cir.setReturnValue(cir.getReturnValue().copy().withStyle(ChatFormatting.RED));
+            cir.setReturnValue(cir.getReturnValue().copy().withStyle(ChatFormatting.LIGHT_PURPLE));
         }
     }
 }
