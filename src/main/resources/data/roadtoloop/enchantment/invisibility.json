@@ -1,0 +1,23 @@
+{
+  "description": {
+    "translate": "enchantment.roadtoloop.invisibility",
+    "fallback": "隐身"
+  },
+  "supported_items": "#minecraft:enchantable/armor",
+  "primary_items": "#minecraft:enchantable/armor",
+  "max_level": 1,
+  "weight": 2,
+  "min_cost": {
+    "base": 20,
+    "per_level_above_first": 10
+  },
+  "max_cost": {
+    "base": 50,
+    "per_level_above_first": 10
+  },
+  "anvil_cost": 4,
+  "slots": [
+    "armor"
+  ],
+  "effects": {}
+}

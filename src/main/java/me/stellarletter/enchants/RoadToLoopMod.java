@@ -12,6 +12,7 @@ import me.stellarletter.enchants.cost.MindDamageText;
 import me.stellarletter.enchants.enchant.HomingHandler;
 import me.stellarletter.enchants.expansion.ExpansionInventory;
 import me.stellarletter.enchants.expansion.ExpansionStorage;
+import me.stellarletter.enchants.invisibility.InvisibleArmorVisibility;
 import me.stellarletter.enchants.network.CostNetworking;
 import me.stellarletter.enchants.network.CrimsonNetworking;
 import me.stellarletter.enchants.network.EilesDisplayPayload;
@@ -89,6 +90,7 @@ public final class RoadToLoopMod implements ModInitializer {
             PotionStatusManager.onDisconnect(handler.getPlayer());
             ShelfEvents.forgetPlayer(handler.getPlayer());
             EilesAnvilManager.onDisconnect(handler.getPlayer());
+            InvisibleArmorVisibility.forget(handler.getPlayer());
         });
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             ExpansionInventory.attachServerSlots(newPlayer);
@@ -114,6 +116,7 @@ public final class RoadToLoopMod implements ModInitializer {
             if (tickCounter % 10 == 0) {
                 ShelfEvents.serverTick(server);
             }
+            InvisibleArmorVisibility.tickServer(server);
         });
 
         ModInfo.LOGGER.info("roadtoloop initialized");

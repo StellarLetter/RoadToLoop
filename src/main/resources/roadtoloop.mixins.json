@@ -15,11 +15,13 @@
     "LivingEntityAddEffectMixin",
     "LivingEntityClearEffectsMixin",
     "LivingEntityFallFlyingMixin",
+    "LivingEntityInvisibleArmorMixin",
     "MobFinalizeSpawnMixin",
     "NaturalSpawnerMixin",
     "PlayerBlockUsingItemMixin",
     "PlayerCanGlideMixin",
     "PlayerCostMixin",
+    "ServerEntityInvisibleArmorMixin",
     "ServerPacketCostMixin",
     "ServerPlayerMindDamageMixin",
     "SignBlockEntityMindDamageMixin"
