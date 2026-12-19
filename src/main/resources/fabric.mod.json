@@ -10,9 +10,13 @@
   "environment": "*",
   "entrypoints": {
     "main": ["me.stellarletter.enchants.RoadToLoopMod"],
-    "client": ["me.stellarletter.enchants.client.RoadToLoopClient"]
+    "client": ["me.stellarletter.enchants.client.RoadToLoopClient"],
+    "voicechat": ["me.stellarletter.enchants.compat.VoiceChatIntegration"]
   },
   "mixins": ["roadtoloop.mixins.json"],
+  "suggests": {
+    "voicechat": "*"
+  },
   "depends": {
     "fabricloader": ">=0.20.1",
     "fabric-api": "*",

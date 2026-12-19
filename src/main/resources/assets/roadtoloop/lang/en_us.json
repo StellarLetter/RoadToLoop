@@ -44,5 +44,7 @@
   "roadtoloop.cost.brand.line": "Brand %1$s",
   "roadtoloop.cost.scorch.line": "Scorch %1$s",
   "roadtoloop.cost.life_drain.trigger": "Life Drain: maximum health reduced by %1$s",
-  "roadtoloop.cost.forgetting_curse.sunrise": "At sunrise, all other players forgot everything about %1$s"
+  "roadtoloop.cost.forgetting_curse.sunrise": "At sunrise, all other players forgot everything about %1$s",
+  "block.roadtoloop.eiles_anvil": "Eiles Anvil",
+  "roadtoloop.eiles_anvil.lore": "Place above four anvils to form an Eiles Anvil"
 }

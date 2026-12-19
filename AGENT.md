@@ -11,14 +11,16 @@
 | 仓库根 | `mods/SpecialEnchant`（独立 git 仓库，非 SMP 子模块），包名 `me.stellarletter.enchants`，mod id `roadtoloop` |
 | 平台 | Minecraft 26.4 / Fabric Loader 0.20.1 / Fabric API 0.169.4+26.4 / Loom 1.19-SNAPSHOT / Java 25 |
 | 本机工具链 | `JAVA_HOME=D:\Java\jdk-25.0.4.1+1`，`GRADLE_USER_HOME=D:\Gradle\home` |
-| 本地测试服 | `server/26.4-fabric-localtest`（其 `mods/` 下放 `roadtoloop-0.1.0.jar`） |
+| 本地测试服 | `server/26.4-fabric-localtest`（其 `mods/` 下放 `roadtoloop-0.4.0.jar`） |
 | 云端 | 本项目**不部署云端** |
 
 主要代码分布（`src/main/java/me/stellarletter/enchants/`）：
 
 - `xp/` 猩红经验数据、掉落/吸收、记分板回退；`table/` 特殊报价生成与门槛判定；
 - `shelf/` 特殊书架；`enchant/` 自定义附魔（expansion / homing / rally）；
-- `client/` 猩红 HUD、附魔台显示、书架界面；`mixin/` 原版注入点；`network/` 仅在客户端注册通道后发送的 payload；
+- `anvil/` 伊莱斯砧多方块、物品、显示方块与结构同步；`cost/` 永久代价、物品烙印/灼热、文字乱码；
+- `compat/` 可选的 Simple Voice Chat 服务端集成；`client/` 猩红 HUD、附魔台显示、书架界面、客户端代价状态；`mixin/` 原版注入点；`network/` 仅在客户端注册通道后发送的 payload；
+- Simple Voice Chat 仅以 `compileOnly` 引用本地 `mods/voicechat-fabric-2.6.28+26.4.jar`，不会打进本 mod；服务端没有 voicechat 时 `voicechat` 入口不会加载。
 - 资源：`src/main/resources/assets/roadtoloop/`、`data/roadtoloop/`。
 
 ## 1. 修改流程：先 fork，完成后合并
@@ -137,7 +139,7 @@ git branch -d agent/<task-slug>
 ```powershell
 $env:JAVA_HOME='D:\Java\jdk-25.0.4.1+1'
 $env:GRADLE_USER_HOME='D:\Gradle\home'
-.\gradlew.bat build                # 编译 + 测试；jar 输出 build/libs/roadtoloop-0.1.0.jar
+.\gradlew.bat build                # 编译 + 测试；jar 输出 build/libs/roadtoloop-0.4.0.jar
 .\gradlew.bat deployToTestServer   # 仅从主工作区、已合并的 master 执行
 ```
 

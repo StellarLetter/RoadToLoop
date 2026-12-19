@@ -1,6 +1,8 @@
 package me.stellarletter.enchants.client;
 
 import me.stellarletter.enchants.ModInfo;
+import me.stellarletter.enchants.cost.CostKind;
+import me.stellarletter.enchants.network.CostStatusPayload;
 import me.stellarletter.enchants.network.CrimsonSyncPayload;
 import me.stellarletter.enchants.network.PotionStatusPayload;
 import me.stellarletter.enchants.network.ShelfUiPayload;
@@ -25,6 +27,8 @@ public final class RoadToLoopClient implements ClientModInitializer {
                 context.client().execute(() -> ClientShelfState.setShelves(payload.shelves())));
         ClientPlayNetworking.registerGlobalReceiver(PotionStatusPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> ClientPotionState.set(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(CostStatusPayload.TYPE, (payload, context) ->
+                context.client().execute(() -> ClientCostState.set(payload)));
         // 伪翼药水在客户端的滑翔判定读取服务端同步下来的状态。
         PotionStatusManager.setClientFakeWingsCheck(() -> ClientPotionState.has(PotionKind.FAKE_WINGS));
         // Glyph colours are world-space; drop the last server's shelf set when leaving so it cannot
@@ -32,6 +36,7 @@ public final class RoadToLoopClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             ClientShelfState.clear();
             ClientPotionState.clear();
+            ClientCostState.clear();
         });
         ClientPlayNetworking.registerGlobalReceiver(ShelfUiPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> {

@@ -1,6 +1,8 @@
 package me.stellarletter.enchants.potion;
 
 import me.stellarletter.enchants.config.ModConfig;
+import me.stellarletter.enchants.cost.CostKind;
+import me.stellarletter.enchants.cost.CostStatusManager;
 import me.stellarletter.enchants.network.CrimsonNetworking;
 import me.stellarletter.enchants.xp.CrimsonScoreboard;
 import net.minecraft.server.ServerScoreboard;
@@ -33,7 +35,8 @@ public final class PotionScoreboard {
                 return true;
             }
         }
-        return false;
+        // 无 mod 且带“沉重”的玩家需要在计分板看到服务器真实饱食度。
+        return CostStatusManager.has(player, CostKind.HEAVINESS);
     }
 
     public static void update(ServerPlayer player) {
@@ -67,6 +70,13 @@ public final class PotionScoreboard {
             int seconds = Math.max(1, (ticks + 19) / 20);
             String label = playerName + " " + kind.zhName() + " " + formatSeconds(seconds);
             scoreboard.getOrCreatePlayerScore(ScoreHolder.forNameOnly(label), objective).set(seconds);
+            labels.add(label);
+        }
+        // 沉重：下发给无 mod 客户端的饱食度被人为压低，这里显示服务器真实饱食度。
+        if (CostStatusManager.has(player, CostKind.HEAVINESS)) {
+            String label = playerName + " 饱食度";
+            scoreboard.getOrCreatePlayerScore(ScoreHolder.forNameOnly(label), objective)
+                    .set(player.getFoodData().getFoodLevel());
             labels.add(label);
         }
         LINES.put(uuid, labels);

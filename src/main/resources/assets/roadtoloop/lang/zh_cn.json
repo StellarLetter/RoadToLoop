@@ -44,5 +44,7 @@
   "roadtoloop.cost.brand.line": "烙印 %1$s",
   "roadtoloop.cost.scorch.line": "灼热 %1$s",
   "roadtoloop.cost.life_drain.trigger": "生命枯竭：生命上限减少了 %1$s 点",
-  "roadtoloop.cost.forgetting_curse.sunrise": "日出之时，所有其他玩家忘记了关于 %1$s 的一切"
+  "roadtoloop.cost.forgetting_curse.sunrise": "日出之时，所有其他玩家忘记了关于 %1$s 的一切",
+  "block.roadtoloop.eiles_anvil": "伊莱斯砧",
+  "roadtoloop.eiles_anvil.lore": "放在四块铁砧上方，组成伊莱斯砧"
 }

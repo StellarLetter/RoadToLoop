@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "me.stellarletter"
-version = "0.3.0"
+version = "0.4.0"
 base {
     archivesName = "roadtoloop"
 }
@@ -28,10 +28,23 @@ repositories {
     mavenCentral()
 }
 
+// Simple Voice Chat 是可选依赖：只在编译期使用它的 API，运行时若没装则 voicechat 入口点不会被调用。
+// 本地工作区（mods/SpecialEnchant 与 .worktrees/roadtoloop/<task>）两种目录都能找到它。
+val voicechatJar = listOf(
+    rootProject.file("../voicechat-fabric-2.6.28+26.4.jar"),
+    rootProject.file("../../../mods/voicechat-fabric-2.6.28+26.4.jar")
+).firstOrNull { it.isFile }
+if (voicechatJar == null) {
+    logger.warn("Simple Voice Chat jar not found; the optional voicechat entrypoint will not compile")
+}
+
 dependencies {
     minecraft("com.mojang:minecraft:$minecraftVersion")
     implementation("net.fabricmc:fabric-loader:$loaderVersion")
     implementation("net.fabricmc.fabric-api:fabric-api:$fabricVersion")
+    if (voicechatJar != null) {
+        compileOnly(files(voicechatJar))
+    }
 
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")

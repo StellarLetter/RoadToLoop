@@ -1,14 +1,19 @@
 package me.stellarletter.enchants;
 
+import me.stellarletter.enchants.anvil.EilesAnvilBlocks;
 import me.stellarletter.enchants.anvil.EilesAnvilEvents;
+import me.stellarletter.enchants.anvil.EilesAnvilManager;
 import me.stellarletter.enchants.anvil.EilesAnvilStructure;
 import me.stellarletter.enchants.command.ModCommands;
 import me.stellarletter.enchants.config.ModConfig;
 import me.stellarletter.enchants.cost.CostAttachments;
+import me.stellarletter.enchants.cost.CostKind;
 import me.stellarletter.enchants.cost.CostStatusManager;
+import me.stellarletter.enchants.cost.MindDamageText;
 import me.stellarletter.enchants.enchant.HomingHandler;
 import me.stellarletter.enchants.expansion.ExpansionInventory;
 import me.stellarletter.enchants.expansion.ExpansionStorage;
+import me.stellarletter.enchants.network.CostNetworking;
 import me.stellarletter.enchants.network.CrimsonNetworking;
 import me.stellarletter.enchants.network.PotionNetworking;
 import me.stellarletter.enchants.potion.PotionAttachments;
@@ -22,7 +27,9 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class RoadToLoopMod implements ModInitializer {
@@ -32,7 +39,9 @@ public final class RoadToLoopMod implements ModInitializer {
     public void onInitialize() {
         ModConfig.load();
         EilesAnvilStructure.refresh();
+        EilesAnvilBlocks.init();
         CostAttachments.init();
+        CostNetworking.init();
         EilesAnvilEvents.init();
         ModAttachments.init();
         ExpansionStorage.init();
@@ -41,6 +50,16 @@ public final class RoadToLoopMod implements ModInitializer {
         PotionAttachments.init();
         ShelfEvents.init();
         ModCommands.init();
+
+        // 心灵损伤：玩家发出的聊天在广播前先替换成原版乱码；其他人看到并收到的是乱码。
+        ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, chatType) -> {
+            if (!CostStatusManager.has(sender, CostKind.MIND_DAMAGE)) {
+                return true;
+            }
+            Component garbled = MindDamageText.garble(message.decoratedContent());
+            sender.level().getServer().getPlayerList().broadcastSystemMessage(garbled, false);
+            return false;
+        });
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
             if (entity instanceof ServerPlayer player) {
@@ -69,6 +88,7 @@ public final class RoadToLoopMod implements ModInitializer {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             PotionStatusManager.onDisconnect(handler.getPlayer());
             ShelfEvents.forgetPlayer(handler.getPlayer());
+            EilesAnvilManager.onDisconnect(handler.getPlayer());
         });
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             ExpansionInventory.attachServerSlots(newPlayer);
@@ -89,6 +109,7 @@ public final class RoadToLoopMod implements ModInitializer {
                     CrimsonXpManager.refresh(player);
                     PotionScoreboard.update(player);
                 }
+                EilesAnvilManager.serverTick(server);
             }
             if (tickCounter % 10 == 0) {
                 ShelfEvents.serverTick(server);
