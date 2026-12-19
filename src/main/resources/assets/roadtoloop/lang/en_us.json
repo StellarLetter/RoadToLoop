@@ -5,6 +5,8 @@
   "enchantment.roadtoloop.homing.desc": "Arrows home in on targets, but do not avoid obstacles.",
   "enchantment.roadtoloop.rally": "Rally",
   "enchantment.roadtoloop.rally.desc": "Reduces shield disable cooldown by 10% per level.",
+  "enchantment.roadtoloop.invisibility": "Invisibility",
+  "enchantment.roadtoloop.invisibility.desc": "Hides the enchanted armor piece; the wearer and other armor remain visible.",
   "item.roadtoloop.special_book": "Special Book",
   "roadtoloop.enchant.crimson_requirement": "Crimson Level Requirement: %1$s",
   "roadtoloop.enchant.crimson_cost": "%1$s Crimson Levels",
