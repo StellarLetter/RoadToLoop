@@ -6,6 +6,8 @@ import me.stellarletter.enchants.cost.ItemCosts;
 import me.stellarletter.enchants.mixin.AnvilMenuAccessor;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,8 +26,9 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
  * 伊莱斯砧：在原版铁砧逻辑上，允许把“非满级（或本身只有 1 级）”的不兼容附魔敲在一起
  * （附魔之间互斥、附魔与物品不适用都算不兼容）。
  *
- * <p>兼容性判断：本次要写入的附魔（合并后的等级）与已经被它冲突的附魔都必须
- * {@code level < maxLevel} 或 {@code maxLevel == 1}；否则照原版拒绝。
+ * <p>附魔来源限制：写入的附魔只能是原版附魔（{@code minecraft} 命名空间）。本模组自定义附魔
+ * （expansion / homing / rally / special_protection 等，{@code roadtoloop} 命名空间）以及其它 mod
+ * 新增的附魔不能经伊莱斯砧写入或合并；超原版的升格等级也不写入（见 {@link #resolveLevel}）。
  * 产出物品会带上配置等级的“烙印”与“灼热”（见 {@link ItemCosts}）。</p>
  *
  * <p>不注册新菜单类型：仍然使用原版 {@code MenuType.ANVIL}，客户端看到的是原版铁砧界面，
@@ -125,6 +128,11 @@ public final class EilesAnvilMenu extends AnvilMenu {
                         }
                         boolean incompatible = !itemCompatible || conflicts > 0;
                         int maxLevel = enchantment.getMaxLevel();
+                        // 只有原版附魔才能经伊莱斯砧写入/合并；mod 新增的附魔（roadtoloop 等命名空间）一律跳过
+                        if (!isVanilla(holder)) {
+                            anyNotCompatible = true;
+                            continue;
+                        }
                         if (incompatible) {
                             price += conflicts;
                             if (!isEligible(level, maxLevel) || !conflictingEnchantmentsEligible) {
@@ -132,10 +140,13 @@ public final class EilesAnvilMenu extends AnvilMenu {
                                 continue;
                             }
                         }
-                        anyCompatible = true;
-                        if (level > maxLevel) {
-                            level = maxLevel;
+                        // 升格等级（超过原版 max_level）不写入；原版里普通附魔满级再合也照原版跳过
+                        int resolved = resolveLevel(level, maxLevel);
+                        if (resolved <= 0) {
+                            continue;
                         }
+                        anyCompatible = true;
+                        level = resolved;
                         enchantments.set(holder, level);
                         int fee = enchantment.getAnvilCost();
                         if (usingBook) {
@@ -207,6 +218,27 @@ public final class EilesAnvilMenu extends AnvilMenu {
     /** 原版铁砧只认满级；伊莱斯砧额外认“满级只有 1 级”的附魔。 */
     public static boolean isEligible(int level, int maxLevel) {
         return level < maxLevel || maxLevel == 1;
+    }
+
+    /** 是否为原版（{@code minecraft} 命名空间）附魔；mod 新增的附魔一律不是。 */
+    public static boolean isVanilla(Holder<Enchantment> holder) {
+        return holder.unwrapKey().map(EilesAnvilMenu::isVanilla).orElse(false);
+    }
+
+    public static boolean isVanilla(ResourceKey<Enchantment> key) {
+        return Identifier.withDefaultNamespace(key.identifier().getPath()).getNamespace()
+                .equals(key.identifier().getNamespace());
+    }
+
+    /**
+     * 伊莱斯砧实际写入的等级：原版附魔的升格等级（超过原版 {@code max_level}）不写入，
+     * 返回 {@code 0} 表示不应写入。{@code max_level == 1} 的附魔可到 1 级。
+     */
+    public static int resolveLevel(int level, int maxLevel) {
+        if (level <= 0 || level > maxLevel) {
+            return 0;
+        }
+        return level;
     }
 
     @Override
