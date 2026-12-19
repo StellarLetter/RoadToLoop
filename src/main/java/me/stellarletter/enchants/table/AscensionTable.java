@@ -11,19 +11,19 @@ import java.util.Map;
 
 /**
  * Vanilla enchantments that can receive levels above their vanilla maximum through special offers.
- * Max levels come from the handwritten design sheet, including the user's V-VII clarification for group A.
+ * Max levels come from the handwritten design sheet. The protection series was later lowered to VI
+ * by the user (V and VI are offered, VII is not); Breach and Piercing still reach VII.
  */
 public final class AscensionTable {
     private static final Map<ResourceKey<Enchantment>, Integer> TARGETS;
-    public static final String[] CUSTOM_ENCHANTMENTS = {"expansion", "homing", "rally"};
 
     static {
         Map<ResourceKey<Enchantment>, Integer> map = new LinkedHashMap<>();
-        // A: IV -> VII (V-VII)
-        put(map, "blast_protection", 7);
-        put(map, "projectile_protection", 7);
-        put(map, "protection", 7);
-        put(map, "feather_falling", 7);
+        // A: IV -> VI for the protection series (V-VI); Breach and Piercing still go IV -> VII.
+        put(map, "blast_protection", 6);
+        put(map, "projectile_protection", 6);
+        put(map, "protection", 6);
+        put(map, "feather_falling", 6);
         put(map, "breach", 7);
         put(map, "piercing", 7);
         // B: II -> V
