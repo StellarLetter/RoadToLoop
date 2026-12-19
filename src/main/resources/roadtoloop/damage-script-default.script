@@ -1,7 +1,8 @@
 # 朔望之路（roadtoloop）自定义伤害结算脚本
 #
-# 调用时机：LivingEntity#actuallyHurt 的开头。此时原版尚未结算护甲、抗性提升、附魔保护、
-# 吸收护盾与扣血；外层已经完成的格挡、伤害冷却、冻结伤害等前置步骤不会重复执行。
+# 调用时机：LivingEntity#actuallyHurt（玩家是其不调用 super 的重写）的开头。
+# 此时原版尚未结算护甲、抗性提升、附魔保护、吸收护盾与扣血；外层已经完成的格挡、伤害冷却、
+# 冻结伤害等前置步骤不会重复执行。
 # 脚本成功执行后，原版 actuallyHurt 的结算被本脚本的输出取代；
 # 脚本未启用、尚未加载或执行出错时，旧脚本（若有）保留，否则回退到原版结算。
 #
@@ -18,43 +19,103 @@
 #
 # target 常用字段：
 #   type, name, uuid, is_player, is_living, health, max_health, absorption,
-#   armor, toughness, x, y, z, fall_distance, on_ground, in_water, on_fire,
-#   sneaking, sprinting, attributes, attribute_bases, effects, equipment,
-#   armor_enchantments
+#   armor, toughness, armor_value, toughness_value,
+#   x, y, z, fall_distance, on_ground, in_water, on_fire, sneaking, sprinting,
+#   attributes, attribute_bases, effects, equipment, armor_enchantments
+#   armor / toughness 是属性原值；armor_value 是原版 getArmorValue() 的 floor(护甲属性)，
+#   toughness_value 是原版传入 CombatRules 的 (float) 韧性属性，默认代码使用这两个值。
 #   armor_enchantments 是已装备盔甲上全部附魔的原始列表，每项：
 #       {"slot": "head", "item": "minecraft:iron_helmet",
 #        "id": "minecraft:protection", "level": 4, "max_level": 4}
-#   equipment 是全部装备槽的原始物品（id、count、damage、max_damage、enchantments 等）。
-#   effects 每项：{"id": ..., "amplifier": ..., "duration": ..., "infinite": ...}
+#   equipment 是全部装备槽（mainhand/offhand/feet/legs/chest/head/body/saddle）的原始物品：
+#       {"empty": False, "id": ..., "name": ..., "count": ..., "damage": ...,
+#        "max_damage": ..., "enchantments": [{"id": ..., "level": ..., "max_level": ...}]}
+#   effects 每项：{"id": ..., "amplifier": ..., "duration": ..., "infinite": ...,
+#                  "ambient": ..., "visible": ...}
 #   attributes / attribute_bases 是实体全部属性 ID 到数值的映射。
 #
 # source 常用字段：
-#   type（伤害类型 ID）, tags（全部伤害类型标签）, bypasses_armor, bypasses_effects,
-#   bypasses_resistance, bypasses_enchantments, is_fire, is_projectile, is_explosion,
-#   is_fall, is_drowning, is_freezing, is_lightning, no_impact, no_knockback,
+#   type（伤害类型 ID）, message_id, tags（全部伤害类型标签）,
+#   bypasses_armor, bypasses_shield, bypasses_invulnerability, bypasses_cooldown,
+#   bypasses_effects, bypasses_resistance, bypasses_enchantments, damages_helmet,
+#   is_fire, is_projectile, is_explosion, is_fall, is_drowning, is_freezing,
+#   is_lightning, no_impact, no_knockback,
 #   entity（造成伤害的实体快照或 None）, direct_entity（直接实体快照或 None）,
 #   weapon（伤害来源的武器物品快照或 None）, position（来源位置或 None）。
 #
 # world 字段：dimension, clock_time, raining, thundering。
 #
 # ===== 可用辅助函数 =====
-# vanilla_armor(x)   原版 getDamageAfterArmorAbsorb：检查 bypasses_armor、损耗盔甲耐久、
-#                    应用护甲/韧性/破甲附魔公式，返回受伤后伤害
-# vanilla_magic(x)   原版 getDamageAfterMagicAbsorb：抗性提升 + 附魔保护，返回减伤后伤害
-# vanilla_settle(x)  依次执行 vanilla_armor、vanilla_magic
-# hurt_armor(x)      只按原版调用 hurtArmor（损耗盔甲耐久），不计算伤害
-# min/max/abs/floor/ceil/round/sqrt/pow/clamp/len/range/int/float/str/bool/sum/log/print
+# 原版流程的快捷函数（可选；默认代码没有使用它们）：
+#   vanilla_armor(x)   原版 getDamageAfterArmorAbsorb：检查 bypasses_armor、损耗盔甲耐久、
+#                      应用护甲/韧性/破甲附魔公式，返回受伤后伤害
+#   vanilla_magic(x)   原版 getDamageAfterMagicAbsorb：抗性提升 + 附魔保护，返回减伤后伤害
+#   vanilla_settle(x)  依次执行 vanilla_armor、vanilla_magic
+# 只做原版副作用的函数（默认代码使用）：
+#   hurt_armor(x)               按原版调用 hurtArmor（损耗盔甲耐久）
+#   award_resistance_stats(a,b) 按原版给减伤前后伤害 a→b 发放 DAMAGE_RESISTED /
+#                               DAMAGE_DEALT_RESISTED 统计
+# 通用函数：
+#   min/max/abs/floor/ceil/round/sqrt/pow/clamp/len/range/int/float/str/bool/sum/log/print
 #
 # ===== 输出变量 =====
 # final_damage     必填：最终扣除的生命值（非负有限数字）
 # absorbed_damage  可选：从目标吸收护盾扣除的量，默认 0；应用时不会超过当前护盾
 #
 # 注意：脚本不能修改 target/source/world 背后的游戏对象；修改它们只影响本次脚本的局部字典。
-# 辅助函数中 vanilla_armor / hurt_armor / vanilla_magic 会产生原版副作用（盔甲耐久、统计）。
+# hurt_armor / award_resistance_stats 会产生副作用；vanilla_armor / vanilla_magic 还会直接执行
+# 原版公式（使用它们就不再是“自行重写公式”）。默认代码只使用 hurt_armor 和
+# award_resistance_stats 来保留原版的耐久与统计副作用。
 #
-# ===== 默认代码：与原版结算等价 =====
-damage = vanilla_armor(raw_damage)
-damage = vanilla_magic(damage)
+# ===== 默认代码：用脚本显式重写原版 26.4 伤害结算 =====
+# 1) 护甲：原版 getDamageAfterArmorAbsorb / CombatRules.getDamageAfterAbsorb
+damage = raw_damage
+if not source.bypasses_armor:
+    hurt_armor(raw_damage)
+    toughness = 2.0 + target.toughness_value / 4.0
+    real_armor = clamp(target.armor_value - damage / toughness, target.armor_value * 0.2, 20.0)
+    armor_fraction = real_armor / 25.0
+    if source.weapon != None:
+        # 原版 modifyArmorEffectiveness 中，破甲每级使护甲有效性 -0.15，然后夹在 0..1。
+        breach = 0.0
+        for ench in source.weapon.enchantments:
+            if ench.id == "minecraft:breach":
+                breach = breach + ench.level * 0.15
+        armor_fraction = clamp(armor_fraction - breach, 0.0, 1.0)
+    damage = damage * (1.0 - armor_fraction)
+
+# 2) 抗性提升与附魔保护：原版 getDamageAfterMagicAbsorb
+if not source.bypasses_effects:
+    resistance_amplifier = -1.0
+    for effect in target.effects:
+        if effect.id == "minecraft:resistance":
+            resistance_amplifier = effect.amplifier
+            break
+    if resistance_amplifier >= 0.0 and not source.bypasses_resistance:
+        before_resistance = damage
+        absorb = 25.0 - (resistance_amplifier + 1.0) * 5.0
+        damage = max(damage * absorb / 25.0, 0.0)
+        award_resistance_stats(before_resistance, damage)
+
+    if damage > 0.0 and not source.bypasses_enchantments:
+        protection = 0.0
+        if not source.bypasses_invulnerability:
+            for slot in target.equipment:
+                for ench in target.equipment[slot].enchantments:
+                    if ench.id == "minecraft:protection":
+                        protection = protection + ench.level
+                    elif ench.id == "minecraft:fire_protection" and source.is_fire:
+                        protection = protection + ench.level * 2.0
+                    elif ench.id == "minecraft:feather_falling" and source.is_fall:
+                        protection = protection + ench.level * 3.0
+                    elif ench.id == "minecraft:blast_protection" and source.is_explosion:
+                        protection = protection + ench.level * 2.0
+                    elif ench.id == "minecraft:projectile_protection" and source.is_projectile:
+                        protection = protection + ench.level * 2.0
+        protection = clamp(protection, 0.0, 20.0)
+        damage = damage * (1.0 - protection / 25.0)
+
+# 3) 吸收护盾与最终扣血
 absorbed_damage = min(target.absorption, max(damage, 0))
 final_damage = max(damage - absorbed_damage, 0)
 
@@ -95,3 +156,11 @@ final_damage = max(damage - absorbed_damage, 0)
 #     item = target.equipment[slot]
 #     if not item.empty:
 #         log(slot, item.id, item.damage, item.max_damage, len(item.enchantments))
+#
+# 例 7：只重写护甲公式，抗性/附魔保护继续调用原版快捷函数。
+# damage = raw_damage
+# if not source.bypasses_armor:
+#     damage = vanilla_armor(damage)
+# damage = vanilla_magic(damage)
+# absorbed_damage = min(target.absorption, max(damage, 0))
+# final_damage = max(damage - absorbed_damage, 0)

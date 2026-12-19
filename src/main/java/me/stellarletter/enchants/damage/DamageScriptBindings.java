@@ -73,6 +73,9 @@ public final class DamageScriptBindings {
             result.put("max_absorption", (double) living.getMaxAbsorption());
             result.put("armor", living.getAttributeValue(Attributes.ARMOR));
             result.put("toughness", living.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
+            // 原版 CombatRules 实际使用的输入：护甲取 floor(属性值)（int），韧性先转 float。
+            result.put("armor_value", (double) living.getArmorValue());
+            result.put("toughness_value", (double) (float) living.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
             result.put("attributes", attributes(living, false));
             result.put("attribute_bases", attributes(living, true));
             result.put("effects", effects(living));
