@@ -12,4 +12,6 @@ public interface DamageScriptAccess {
     float roadtoloop$damageAfterMagicAbsorb(DamageSource source, float damage);
 
     void roadtoloop$hurtArmor(DamageSource source, float damage);
+
+    float roadtoloop$autoSpinAttackDamage();
 }

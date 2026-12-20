@@ -16,6 +16,7 @@
     "LivingEntityClearEffectsMixin",
     "LivingEntityDamageScriptMixin",
     "LivingEntityFallFlyingMixin",
+    "MobDamageScriptMixin",
     "MobFinalizeSpawnMixin",
     "NaturalSpawnerMixin",
     "PlayerBlockUsingItemMixin",
@@ -24,7 +25,8 @@
     "PlayerDamageScriptMixin",
     "ServerPacketCostMixin",
     "ServerPlayerMindDamageMixin",
-    "SignBlockEntityMindDamageMixin"
+    "SignBlockEntityMindDamageMixin",
+    "ThrownTridentDamageScriptMixin"
   ],
   "client": [
     "AbstractContainerScreenAccessor",

@@ -46,6 +46,24 @@ public final class DamageScriptBindings {
         return root;
     }
 
+    /** 伤害产生阶段的快照：在共同字段外增加本次攻击的武器与公式输入（attack 字典）。 */
+    public static Map<String, Object> buildProduction(
+            Entity target,
+            ServerLevel level,
+            DamageSource source,
+            float rawDamage,
+            @Nullable ItemStack weapon,
+            Map<String, Object> attack) {
+        Map<String, Object> root = new LinkedHashMap<>();
+        root.put("raw_damage", (double) rawDamage);
+        root.put("target", entity(target));
+        root.put("source", damageSource(source));
+        root.put("world", world(level));
+        root.put("weapon", weapon == null || weapon.isEmpty() ? null : item(weapon));
+        root.put("attack", new LinkedHashMap<>(attack));
+        return root;
+    }
+
     private static Map<String, Object> entity(Entity entity) {
         Map<String, Object> result = new LinkedHashMap<>();
         boolean livingEntity = entity instanceof LivingEntity;

@@ -132,6 +132,8 @@ public final class RoadToLoopMod implements ModInitializer {
                 FabricLoader.getInstance().getConfigDir(),
                 ModConfig.damageScriptEnabled,
                 ModConfig.damageScriptFile,
+                ModConfig.damageProductionScriptEnabled,
+                ModConfig.damageProductionScriptFile,
                 ModConfig.damageScriptHotReload);
     }
 }

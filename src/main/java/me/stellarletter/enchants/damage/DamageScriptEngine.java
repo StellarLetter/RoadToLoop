@@ -24,7 +24,30 @@ public final class DamageScriptEngine {
         return new CompiledScript(DamageScriptParser.parse(source), source == null ? 0 : source.length());
     }
 
+    /** 伤害结算脚本的输出：final_damage（必填）与 absorbed_damage（可选）。 */
     public DamageScriptResult execute(
+            CompiledScript script,
+            Map<String, Object> variables,
+            Map<String, DamageScriptFunction> functions,
+            Consumer<String> logger) throws DamageScriptException {
+        Map<String, Object> environment = run(script, variables, functions, logger);
+
+        double finalDamage = requireOutput(environment, "final_damage", true);
+        double absorbedDamage = requireOutput(environment, "absorbed_damage", false);
+        return new DamageScriptResult(finalDamage, absorbedDamage);
+    }
+
+    /** 伤害产生脚本的输出：produced_damage（必填）。 */
+    public double executeProduction(
+            CompiledScript script,
+            Map<String, Object> variables,
+            Map<String, DamageScriptFunction> functions,
+            Consumer<String> logger) throws DamageScriptException {
+        Map<String, Object> environment = run(script, variables, functions, logger);
+        return requireOutput(environment, "produced_damage", true);
+    }
+
+    private Map<String, Object> run(
             CompiledScript script,
             Map<String, Object> variables,
             Map<String, DamageScriptFunction> functions,
@@ -34,11 +57,7 @@ public final class DamageScriptEngine {
         }
         DamageScriptInterpreter interpreter = new DamageScriptInterpreter(
                 script.program(), variables, functions, maxSteps, logger);
-        Map<String, Object> environment = interpreter.run();
-
-        double finalDamage = requireOutput(environment, "final_damage", true);
-        double absorbedDamage = requireOutput(environment, "absorbed_damage", false);
-        return new DamageScriptResult(finalDamage, absorbedDamage);
+        return interpreter.run();
     }
 
     private double requireOutput(Map<String, Object> environment, String name, boolean required)

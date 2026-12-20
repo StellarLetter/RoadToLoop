@@ -39,8 +39,12 @@ public final class ModConfig {
     public static boolean debug = false;
     /** 自定义伤害结算脚本开关。默认脚本与原版结算等价。 */
     public static boolean damageScriptEnabled = true;
-    /** 伤害脚本文件；相对路径以 config 目录为基准。 */
+    /** 伤害结算脚本文件；相对路径以 config 目录为基准。 */
     public static String damageScriptFile = "roadtoloop-damage.script";
+    /** 自定义伤害产生脚本开关（攻击公式与伤害进入 hurtServer 前的数值）。 */
+    public static boolean damageProductionScriptEnabled = true;
+    /** 伤害产生脚本文件；相对路径以 config 目录为基准。 */
+    public static String damageProductionScriptFile = "roadtoloop-damage-production.script";
     /** 是否在服务端每秒检测脚本文件变化并自动重载。 */
     public static boolean damageScriptHotReload = true;
 
@@ -83,6 +87,11 @@ public final class ModConfig {
         if (damageScriptFile.isEmpty()) {
             damageScriptFile = "roadtoloop-damage.script";
         }
+        damageProductionScriptEnabled = readBoolean("damageProductionScriptEnabled", damageProductionScriptEnabled);
+        damageProductionScriptFile = readString("damageProductionScriptFile", damageProductionScriptFile);
+        if (damageProductionScriptFile.isEmpty()) {
+            damageProductionScriptFile = "roadtoloop-damage-production.script";
+        }
         damageScriptHotReload = readBoolean("damageScriptHotReload", damageScriptHotReload);
         eilesAnvilBaseBlocks = readString("eilesAnvilBaseBlocks", eilesAnvilBaseBlocks);
         eilesAnvilBrandLevel = Math.clamp(readInt("eilesAnvilBrandLevel", eilesAnvilBrandLevel), 1, 255);
@@ -103,6 +112,8 @@ public final class ModConfig {
         properties.setProperty("debug", Boolean.toString(debug));
         properties.setProperty("damageScriptEnabled", Boolean.toString(damageScriptEnabled));
         properties.setProperty("damageScriptFile", damageScriptFile);
+        properties.setProperty("damageProductionScriptEnabled", Boolean.toString(damageProductionScriptEnabled));
+        properties.setProperty("damageProductionScriptFile", damageProductionScriptFile);
         properties.setProperty("damageScriptHotReload", Boolean.toString(damageScriptHotReload));
         properties.setProperty("eilesAnvilBaseBlocks", eilesAnvilBaseBlocks);
         properties.setProperty("eilesAnvilBrandLevel", Integer.toString(eilesAnvilBrandLevel));
