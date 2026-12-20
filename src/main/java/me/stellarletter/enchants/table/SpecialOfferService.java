@@ -45,7 +45,8 @@ public final class SpecialOfferService {
             ResourceKey<Enchantment> key = entry.getKey();
             HolderGetter<Enchantment> lookup = registries.lookupOrThrow(Registries.ENCHANTMENT);
             lookup.get(key).ifPresent(holder -> {
-                if (entry.getValue() > holder.value().getMaxLevel() && holder.value().canEnchant(stack)) {
+                if (entry.getValue() > holder.value().getMaxLevel()
+                        && AscensionTable.supportsAscension(holder, stack)) {
                     candidates.add(new Candidate(holder, entry.getValue()));
                 }
             });
