@@ -32,4 +32,19 @@ class EnchantmentUtilTest {
         assertFalse(EnchantmentUtil.isOverLimit(1, 3));
         assertTrue(EnchantmentUtil.isOverLimit(4, 3));
     }
+
+    @Test
+    void specialColorGetsGrayerBelowTheEnchantmentsHighestLevel() {
+        // 最高级保持现状亮粉，每低一级灰一档，差 3 级及以上统一最灰档
+        assertEquals(0xFF55FF, EnchantmentUtil.specialColor(9, 9));
+        assertEquals(0xE264E1, EnchantmentUtil.specialColor(8, 9));
+        assertEquals(0xC673C4, EnchantmentUtil.specialColor(7, 9));
+        assertEquals(0xA983A6, EnchantmentUtil.specialColor(6, 9));
+        assertEquals(0xA983A6, EnchantmentUtil.specialColor(5, 9));
+        // 高于最高级按最高级处理
+        assertEquals(0xFF55FF, EnchantmentUtil.specialColor(10, 9));
+        // 保护（最高 VI）：V 比最高级低 1 级
+        assertEquals(0xE264E1, EnchantmentUtil.specialColor(5, 6));
+        assertEquals(0xFF55FF, EnchantmentUtil.specialColor(6, 6));
+    }
 }

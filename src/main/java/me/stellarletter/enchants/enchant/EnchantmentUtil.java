@@ -1,6 +1,7 @@
 package me.stellarletter.enchants.enchant;
 
 import me.stellarletter.enchants.ModInfo;
+import me.stellarletter.enchants.table.AscensionTable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -40,7 +41,8 @@ public final class EnchantmentUtil {
 
     /**
      * A "special" enchantment is either a custom enchantment or a level above the registered
-     * vanilla maximum. Special enchantment names are always shown in pink (light purple).
+     * vanilla maximum. Special enchantment names are shown in a pink ramp that gets grayer the
+     * further the level is below the enchantment's highest level (see {@link #specialColor}).
      */
     public static boolean isSpecial(Holder<Enchantment> enchantment, int level) {
         return isCustom(enchantment) || isOverLimit(level, enchantment.value().getMaxLevel());
@@ -49,5 +51,25 @@ public final class EnchantmentUtil {
     /** A level above the registered maximum is an "over-limit" enchantment. */
     public static boolean isOverLimit(int level, int maxLevel) {
         return level > maxLevel;
+    }
+
+    /** 特殊附魔名称的粉色阶：下标 = 距该附魔最高级差几级，最灰档以下统一取最灰档。 */
+    private static final int[] SPECIAL_COLORS = {0xFF55FF, 0xE264E1, 0xC673C4, 0xA983A6};
+
+    /**
+     * 特殊附魔名称的颜色：以该附魔的最高级为基准（升格附魔取升格上限，其余取注册的最高级），
+     * 每比最高级低一级就灰一档，但保持粉紫色；最高级及以上为现行的亮粉色。
+     */
+    public static int specialColor(Holder<Enchantment> enchantment, int level) {
+        int maxLevel = enchantment.unwrapKey()
+                .map(AscensionTable::targetMax)
+                .orElseGet(() -> enchantment.value().getMaxLevel());
+        return specialColor(level, maxLevel);
+    }
+
+    /** {@link #specialColor(Holder, int)} 的可测试核心。 */
+    public static int specialColor(int level, int maxLevel) {
+        int distance = Math.max(0, maxLevel - level);
+        return SPECIAL_COLORS[Math.min(distance, SPECIAL_COLORS.length - 1)];
     }
 }
