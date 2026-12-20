@@ -1,8 +1,11 @@
 package me.stellarletter.enchants.table;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 
 import java.util.Collections;
@@ -65,4 +68,23 @@ public final class AscensionTable {
     public static Integer targetMax(ResourceKey<Enchantment> key) {
         return TARGETS.get(key);
     }
+
+    /**
+     * Whether a vanilla ascension target may be offered on this stack. Vanilla sharpness accepts
+     * axes through #minecraft:enchantable/sharp_weapon, but axes must not enter its ascension
+     * special-offer pool.
+     */
+    public static boolean supportsAscension(Holder<Enchantment> enchantment, ItemStack stack) {
+        return supportsAscension(enchantment, stack.is(ItemTags.AXES), enchantment.value().canEnchant(stack));
+    }
+
+    /**
+     * Testable core of {@link #supportsAscension}; the item tag check is passed in by the caller.
+     */
+    public static boolean supportsAscension(Holder<Enchantment> enchantment, boolean isAxe, boolean canEnchant) {
+        return canEnchant && !(enchantment.is(SHARPNESS) && isAxe);
+    }
+
+    private static final ResourceKey<Enchantment> SHARPNESS =
+            ResourceKey.create(Registries.ENCHANTMENT, Identifier.withDefaultNamespace("sharpness"));
 }
