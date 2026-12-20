@@ -8,7 +8,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
@@ -44,6 +47,19 @@ public final class ShelfEvents {
 
     /** Last shelf set sent to each modded player, so unchanged state is not re-sent every scan. */
     private static final Map<UUID, Set<BlockPos>> LAST_SENT_SHELVES = new HashMap<>();
+
+    /** 无 mod 客户端兜底：附魔台周围的红色尘粒。 */
+    private static final DustParticleOptions RED_DUST = new DustParticleOptions(0xFF3333, 1.2F);
+    /** 无 mod 客户端兜底：叠加的少量原版红色药水涡旋粒子（ENTITY_EFFECT，纯红）。 */
+    private static final ColorParticleOption RED_SWIRL =
+            ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFFFF3333);
+    /** 无 mod 客户端兜底：叠加的少量原版变色尘粒（红 → 暗红）。 */
+    private static final DustColorTransitionOptions RED_DUST_TRANSITION =
+            new DustColorTransitionOptions(0xFF3333, 0x7A1010, 1.2F);
+    /** 涡旋粒子每隔这么多服务器 tick 补发 1 个，保持“少量”。 */
+    private static final int RED_SWIRL_INTERVAL = 5;
+    /** 变色尘粒每隔这么多服务器 tick 补发 1 个，比涡旋更稀疏。 */
+    private static final int RED_DUST_TRANSITION_INTERVAL = 10;
 
     private ShelfEvents() {
     }
@@ -117,7 +133,8 @@ public final class ShelfEvents {
     /**
      * Cleans up shelves removed by explosions, pistons or world edits, syncs the special shelf
      * positions near each modded player (the client colours glyphs per source shelf), and sends the
-     * vanilla red dust fallback around the enchanting table a no-mod player is currently using.
+     * vanilla red dust fallback (with a few extra vanilla red particles) around the enchanting
+     * table a no-mod player is currently using.
      */
     public static void serverTick(MinecraftServer server) {
         for (ServerLevel level : server.getAllLevels()) {
@@ -147,7 +164,6 @@ public final class ShelfEvents {
                 }
             }
 
-            DustParticleOptions dust = new DustParticleOptions(0xFF3333, 1.2F);
             for (ServerPlayer player : level.players()) {
                 BlockPos activeTable = null;
                 if (player.containerMenu instanceof EnchantmentMenu menu) {
@@ -176,20 +192,18 @@ public final class ShelfEvents {
                 } else if (activeTable != null) {
                     // No-mod fallback: red dust replaces the red glyph visual only for the player
                     // using this particular table, and is not sent to modded clients.
-                    level.sendParticles(
-                            player,
-                            dust,
-                            true,
-                            false,
-                            activeTable.getX() + 0.5D,
-                            activeTable.getY() + 1.5D,
-                            activeTable.getZ() + 0.5D,
-                            3,
-                            0.45D,
-                            0.35D,
-                            0.45D,
-                            0.02D
-                    );
+                    double x = activeTable.getX() + 0.5D;
+                    double y = activeTable.getY() + 1.5D;
+                    double z = activeTable.getZ() + 0.5D;
+                    level.sendParticles(player, RED_DUST, true, false, x, y, z, 3, 0.45D, 0.35D, 0.45D, 0.02D);
+                    // 少量叠加原版红色粒子：红药水涡旋 + 红→暗红变色尘粒，仅发给无 mod 玩家。
+                    long gameTime = level.getGameTime();
+                    if (gameTime % RED_SWIRL_INTERVAL == 0L) {
+                        level.sendParticles(player, RED_SWIRL, true, false, x, y, z, 1, 0.45D, 0.25D, 0.45D, 0.01D);
+                    }
+                    if (gameTime % RED_DUST_TRANSITION_INTERVAL == 0L) {
+                        level.sendParticles(player, RED_DUST_TRANSITION, true, false, x, y, z, 1, 0.45D, 0.35D, 0.45D, 0.0D);
+                    }
                 }
             }
         }
