@@ -77,7 +77,7 @@ Minecraft **26.4** Fabric 模组，实现[特殊附魔与经验体系实现计�
   - 自定义猩红 HUD 条只在玩家至少吸收过一次猩红经验后显示。它直接绘制在**原版经验条上方、生命/饥饿行下方**（5 px 条 + 1 px 间距）。显示时，生命、饥饿、盔甲、空气与坐骑生命行通过 Fabric 的状态栏高度注册表上移 6 px（手持物品提示与叠加消息跟随新的堆叠高度）。解锁后，原版等级数字下移 2 px 并继续绘制在猩红条上方；猩红等级数字居中绘制在原版数字正上方（间距 1 px），因此两个数字从不重叠。
   - 附魔台特殊报价要求显示等级（`costs[slot]`）作为猩红等级门槛，每次使用消耗 `slot + 1` 级猩红等级（1/2/3）——与原版实际从普通等级中扣除的数量相同。普通等级/青金石行为保持原版。
   - 装有本模组客户端时，特殊报价行会在原版绿色等级要求数字左侧显示猩红等级要求，并在左侧等级图标旁显示每次使用的猩红消耗（1/2/3）；其提示框按原版 `+ N级经验` 风格追加一行猩红信息（`+ 3级猩红经验`），玩家不足时则显示红色的猩红等级要求。玩家缺少所需猩红等级时该选项置灰且不可点击，与原版等级不足的外观一致。原版/无模组客户端保持原版显示；服务端仍会拒绝点击。
-  - 对**没有**本模组的客户端：侧边栏记分板目标显示猩红等级（仅对至少吸收过一次的无模组玩家）；猩红经验球看起来像原版经验球；附魔台的红色符文效果以红色尘埃粒子呈现。
+  - 对**没有**本模组的客户端：侧边栏记分板目标显示猩红等级（仅对至少吸收过一次的无模组玩家）；猩红经验球看起来像原版经验球；附魔台的红色符文效果以红色尘埃粒子呈现，并少量叠加红色药水涡旋粒子（`ENTITY_EFFECT`）与红→暗红变色尘粒（`DUST_COLOR_TRANSITION`）这两种原版粒子。
 - **特殊书与原版书架**
   - 特殊书 = 带 `custom_data` 标记与自定义名称的原版 `minecraft:book`，并为装有模组的客户端提供动态红光模型。尚无计划中的获取方式；使用 `/roadtoloop book`（管理员）。
   - 右键原版书架会打开一个单格书架界面。装有模组的客户端获得熔炉风格界面：原版熔炉背景、上方 64x64 书架面板、一个居中的书架槽位，以及下方标准玩家物品栏。没有本模组的客户端获得带 8 个锁定槽位的单行箱子兜底界面。模组界面有意复用现有箱子菜单类型 + 打开后的标记数据包——注册新菜单类型会同步给所有客户端，导致原版/无模组客户端无法进入服务器。
@@ -85,7 +85,7 @@ Minecraft **26.4** Fabric 模组，实现[特殊附魔与经验体系实现计�
   - 满 15 个书架时，第三档报价可能以 `min(1, k/15 × maxSpecialChance)` 的概率被特殊报价替换/增强。触发、候选选择和等级由附魔种子、槽位和 k 确定性地决定。
   - 盾牌在原版 26.4 中没有 `ENCHANTABLE` 组件，放进附魔台后原版会清空三档报价、无法附魔。本模组在附魔台满足特殊报价条件（15 个有效书架、至少一个特殊书架且本次种子能产生特殊报价）时，为盾牌只显示第三档特殊报价（重振等），其余两档清空；不满足条件时盾牌仍不可附魔。
   - 强制执行候选附魔的兼容性；冲突的原版概念会从报价中移除。线索始终显示特殊附魔。
-  - 装有模组的客户端会持续获知附近特殊书架的位置（不是只在附魔台界面打开时），并按**来源书架**为每个原版附魔符文着色：从装有特殊书的书架飞出的符文为红色，普通书架的符文保持原版颜色。无模组客户端则在其使用的附魔台周围看到红色尘埃粒子。
+  - 装有模组的客户端会持续获知附近特殊书架的位置（不是只在附魔台界面打开时），并按**来源书架**为每个原版附魔符文着色：从装有特殊书的书架飞出的符文为红色，普通书架的符文保持原版颜色。无模组客户端则在其使用的附魔台周围看到红色尘埃粒子，外加少量原版红色药水涡旋与变色尘粒（仅发给该玩家）。
 
 ## 客户端兼容性
 
@@ -186,6 +186,7 @@ Jar：`build/libs/roadtoloop-0.4.0.jar`。
 - 追踪箭空指针崩溃修复（2026-12-19）：26.4 的 `AbstractArrow#getWeaponItem()` 对未记录武器的箭（骷髅/发射器/旧箭/武器损坏后）返回 `null`，原实现直接传给 `EnchantmentUtil.level` 导致 `stack.isEmpty()` NPE，服务端 tick 崩溃（云端崩溃日志 `HomingHandler.onArrowTick` / `EnchantmentUtil.level`）。现在 `EnchantmentUtil.level` 把 `null` 栈与空栈同等视为 0 级，`HomingHandler.onArrowTick` 在武器为空时清除该箭状态并直接返回；新增单测 `EnchantmentUtilTest.nullOrEmptyStackHasNoEnchantmentLevel` 覆盖这两种输入，`./gradlew build` 通过。真实追踪箭逻辑不变；本次未实机复测。
 - 盾牌附魔台重振（2026-12-20）：`./gradlew build` 通过（全部单测通过）。独立 `./gradlew runServer`（Fabric 26.4，工作树内独立世界，端口 25701）启动到 `Done` 并加载了 `EnchantmentMenuMixin` 的三个新增重定向（`isEnchantable`、`getEnchantmentCost`、`selectEnchantment`），无 mixin 注入错误后已停止。**尚未实机测试**：把盾牌放入满 15 个特殊书架的附魔台，确认第三档只出现特殊报价（重振或升格耐久）且点击写入附魔、不满足条件时仍无报价；模组客户端与仅 Fabric API 客户端的界面显示也待实机确认。
 - 自定义伤害脚本（2026-12-19）：`./gradlew build` 通过，包括 `DamageScriptEngineTest`（Python 风格控制流/集合/运算符/函数、默认脚本、原始盔甲附魔列表、输出校验、步数限制）与 `DamageScriptManagerTest`（默认文件生成、热重载、非法重载回退、缺失文件回退/重新生成、运行时错误状态）。独立 Fabric 26.4 开发服务器（端口 25670，RCON）同时加载 `LivingEntityDamageScriptMixin` 与 `PlayerDamageScriptMixin` 并无错误启动；首次启动写出 `config/roadtoloop-damage.script` 并加载 revision 1。实机 RCON 检查：默认脚本使僵尸在 `/damage ... 4` 下从 20 降到 16 生命；把有效代码替换为 `final_damage = 1` 并执行 `/roadtoloop damage reload` 后，僵尸受到的 4 点伤害变为 20 → 19；热重载 `final_damage = 2`（revision 2）使猪受到的 4 点伤害变为 10 → 8；热重载 `final_damage = len(target.armor_enchantments)`（revision 3）后，装备保护 IV 钻石胸甲的僵尸受到 4 点命令伤害只掉 1 点生命，确认原始盔甲附魔列表已填充；热重载 `absorbed_damage = min(target.absorption, raw_damage)`（revision 4）后，带有伤害吸收 V（20 点吸收）的猪吸收了 4 点，生命保持 10 而吸收降到 16。旧 jar 的 0.4.0 模组客户端加入同一服务器：在 `final_damage = 3` 且 `natural_health_regeneration=false` 时，`/damage EilesTester 4` 使玩家生命从 19.5 变为 16.5，确认了单独的 `Player#actuallyHurt` 重写路径。`/roadtoloop damage status` 报告了已加载文件与 revision。服务器 tick 循环运行时验证了自动热重载（该空测试服务器设置 `pause-when-empty-seconds=0`）。未实机测试：死亡/不死图腾、击退与受伤音效路径，以及实机服务器上的热重载失败（单测覆盖了后者）。默认代码随后改为在脚本中显式重写原版结算（不再调用 `vanilla_armor`/`vanilla_magic`/`vanilla_settle`，只为原版副作用调用 `hurt_armor` 与 `award_resistance_stats`），并在新的独立 Fabric 26.4 开发服务器上复测：无甲猪在 4 点 `player_attack` 下 10 → 6；装备保护 IV 钻石胸甲的僵尸（armor_value 10、韧性 2、EPF 4）在 4 点 `player_attack` 下 20 → 17.768959；抗性提升 V 的猪受到 4 点伤害仍为 10 → 10；破甲 IV 钉头锤攻击者攻击护甲值 10 的僵尸时 20 → 16。新单测覆盖默认显式公式的盔甲/韧性/保护、抗性提升+破甲+火焰保护及绕过标志；默认脚本测试只提供 `hurt_armor` 与 `award_resistance_stats`，因此默认代码不可能依赖原版快捷函数。
+- 无模组客户端的额外红色粒子（0.4.0）：隔离 Fabric 26.4 服务器（端口 25571）加上仅有 Fabric API 的客户端（无 roadtoloop）。通过 `/roadtoloop debug putbook` 在 15 个有效书架中的 2 个放入特殊书（`debug scan` 回报 有效书架=15，特殊=2），`debug openenchant` 为无模组玩家打开附魔台菜单后截图：附魔台上除原有红色尘埃（`DUST`）外，还出现了新增的红色药水涡旋粒子（`ENTITY_EFFECT`，纯红）与红→暗红变色尘粒（`DUST_COLOR_TRANSITION`）；两者都以小数量（每 5 / 10 tick 各 1 个）仅通过 `ServerLevel#sendParticles(player, ...)` 发给该无模组玩家。装有模组客户端的按书架染色分支未改动。`./gradlew build` 通过。
 
 ## 已知限制 / 备注
 
