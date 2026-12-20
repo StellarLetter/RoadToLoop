@@ -113,6 +113,9 @@ public final class RoadToLoopMod implements ModInitializer {
                     CrimsonXpManager.refresh(player);
                     PotionScoreboard.update(player);
                 }
+            }
+            // 结构交互/变化后在本刻末尾立即重发显示状态（晚于同刻的方块更新与 ack）；20 刻一次的全量同步兜底。
+            if (EilesAnvilManager.consumeSyncRequest() || tickCounter % 20 == 0) {
                 EilesAnvilManager.serverTick(server);
             }
             if (tickCounter % 10 == 0) {

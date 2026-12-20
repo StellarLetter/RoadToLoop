@@ -245,6 +245,7 @@ public final class ModCommands {
                 EilesAnvilManager.mark(level, top);
             }
         }
+        EilesAnvilManager.requestSync();
         ctx.getSource().sendSuccess(() -> Component.literal(
                 "已在 " + x + " " + y + " " + z + " 放置伊莱斯砧（4 铁砧 + 4 伊莱斯块）"), true);
         return 1;

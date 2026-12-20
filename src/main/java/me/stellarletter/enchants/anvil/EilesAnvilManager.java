@@ -31,8 +31,23 @@ public final class EilesAnvilManager {
     /** 假方块同步半径（格）。超出这个范围的模组客户端暂时看到回退方块。 */
     private static final int SYNC_RANGE = 128;
     private static final Map<UUID, SyncState> SYNC_STATES = new HashMap<>();
+    private static boolean syncRequested;
 
     private record SyncState(ResourceKey<Level> dimension, Set<BlockPos> sent) {
+    }
+
+    /**
+     * 玩家与结构交互（放置/破坏/右键）或结构被命令改变后调用：请求在本刻末尾立即重发显示状态。
+     * 该 payload 一定晚于同刻的方块更新与 ack，客户端渲染前拿到的最后状态就是显示方块。
+     */
+    public static void requestSync() {
+        syncRequested = true;
+    }
+
+    public static boolean consumeSyncRequest() {
+        boolean requested = syncRequested;
+        syncRequested = false;
+        return requested;
     }
 
     private EilesAnvilManager() {
