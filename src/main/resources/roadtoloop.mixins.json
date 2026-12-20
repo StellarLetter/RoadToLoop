@@ -9,6 +9,7 @@
     "AnvilMenuAccessor",
     "EnchantmentFullnameMixin",
     "EnchantmentMenuMixin",
+    "EilesDisplayBlockUpdateMixin",
     "ExperienceOrbMixin",
     "InventoryMenuMixin",
     "ItemStackCostMixin",

@@ -33,7 +33,14 @@ public final class EilesAnvilManager {
     private static final Map<UUID, SyncState> SYNC_STATES = new HashMap<>();
     private static boolean syncRequested;
 
-    private record SyncState(ResourceKey<Level> dimension, Set<BlockPos> sent) {
+    /** sent：最近一次同步给该玩家的显示位置 → 部件编号。 */
+    private record SyncState(ResourceKey<Level> dimension, Map<BlockPos, Integer> sent) {
+    }
+
+    /** 该玩家此刻是否正把 pos 当成伊莱斯砧显示方块看待（此时不能再把真实方块状态发给他）。 */
+    public static boolean isDisplayed(ServerPlayer player, BlockPos pos) {
+        SyncState state = SYNC_STATES.get(player.getUUID());
+        return state != null && state.dimension().equals(player.level().dimension()) && state.sent().containsKey(pos);
     }
 
     /**
@@ -173,9 +180,11 @@ public final class EilesAnvilManager {
             }
         }
 
+        // 先记下新状态：撤销更新涉及的旧位置此时已不在显示集合里，会被正常发给客户端。
+        SYNC_STATES.put(uuid, new SyncState(level.dimension(), Map.copyOf(desired)));
         // 撤销之前发过、现在不再需要的假方块：发回服务端世界里的真实（原版）方块状态。
         if (old != null) {
-            for (BlockPos pos : old.sent()) {
+            for (BlockPos pos : old.sent().keySet()) {
                 if (!desired.containsKey(pos)) {
                     player.connection.send(new ClientboundBlockUpdatePacket(pos, level.getBlockState(pos)));
                 }
@@ -189,6 +198,5 @@ public final class EilesAnvilManager {
             }
             ServerPlayNetworking.send(player, new EilesDisplayPayload(List.copyOf(entries)));
         }
-        SYNC_STATES.put(uuid, new SyncState(level.dimension(), Set.copyOf(desired.keySet())));
     }
 }
