@@ -70,21 +70,20 @@ public final class AscensionTable {
     }
 
     /**
-     * Whether a vanilla ascension target may be offered on this stack. Vanilla sharpness accepts
-     * axes through #minecraft:enchantable/sharp_weapon, but axes must not enter its ascension
-     * special-offer pool.
+     * Whether a vanilla ascension target may be offered on this stack. Axes only accept ascension
+     * targets that are primary items for them (efficiency, unbreaking): vanilla weapon
+     * enchantments such as sharpness and smite also accept axes through #minecraft:enchantable/weapon
+     * but are not primary items for axes, so they stay out of the axe ascension pool.
      */
     public static boolean supportsAscension(Holder<Enchantment> enchantment, ItemStack stack) {
-        return supportsAscension(enchantment, stack.is(ItemTags.AXES), enchantment.value().canEnchant(stack));
+        Enchantment value = enchantment.value();
+        return supportsAscension(stack.is(ItemTags.AXES), value.canEnchant(stack), value.isPrimaryItem(stack));
     }
 
     /**
-     * Testable core of {@link #supportsAscension}; the item tag check is passed in by the caller.
+     * Testable core of {@link #supportsAscension}; tag/vanilla checks are passed in by the caller.
      */
-    public static boolean supportsAscension(Holder<Enchantment> enchantment, boolean isAxe, boolean canEnchant) {
-        return canEnchant && !(enchantment.is(SHARPNESS) && isAxe);
+    static boolean supportsAscension(boolean isAxe, boolean canEnchant, boolean isPrimaryItem) {
+        return canEnchant && (!isAxe || isPrimaryItem);
     }
-
-    private static final ResourceKey<Enchantment> SHARPNESS =
-            ResourceKey.create(Registries.ENCHANTMENT, Identifier.withDefaultNamespace("sharpness"));
 }

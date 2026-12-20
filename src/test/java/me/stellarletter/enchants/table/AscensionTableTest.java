@@ -1,14 +1,9 @@
 package me.stellarletter.enchants.table;
 
-import net.minecraft.SharedConstants;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.enchantment.Enchantment;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -17,12 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AscensionTableTest {
-    @BeforeAll
-    static void bootstrap() {
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
-    }
-
     private static ResourceKey<Enchantment> vanilla(String path) {
         return ResourceKey.create(Registries.ENCHANTMENT, Identifier.withDefaultNamespace(path));
     }
@@ -47,12 +36,13 @@ class AscensionTableTest {
     }
 
     @Test
-    void sharpnessAscensionIsNotOfferedOnAxes() {
-        Holder<Enchantment> sharpness = VanillaRegistries.createWorldLookup()
-                .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(vanilla("sharpness"));
-        assertFalse(AscensionTable.supportsAscension(sharpness, true, true),
-                "vanilla sharpness accepts axes, but the ascension pool must exclude them");
-        assertTrue(AscensionTable.supportsAscension(sharpness, false, true));
-        assertFalse(AscensionTable.supportsAscension(sharpness, false, false));
+    void axeAscensionPoolExcludesWeaponEnchantments() {
+        // 斧头：只有主要适用（效率、耐久）的升格进池；锋利、亡灵杀手等非主要（武器类）升格被排除。
+        assertFalse(AscensionTable.supportsAscension(true, true, false));
+        assertTrue(AscensionTable.supportsAscension(true, true, true));
+        assertFalse(AscensionTable.supportsAscension(true, false, true));
+        // 非斧头物品保持原逻辑：只要 canEnchant 即可。
+        assertTrue(AscensionTable.supportsAscension(false, true, false));
+        assertFalse(AscensionTable.supportsAscension(false, false, true));
     }
 }
