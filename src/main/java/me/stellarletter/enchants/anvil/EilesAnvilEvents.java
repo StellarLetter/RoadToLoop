@@ -50,12 +50,17 @@ public final class EilesAnvilEvents {
         if (EilesAnvilItem.isEilesBlock(held)) {
             return placeEilesBlock(serverPlayer, level, held, hit);
         }
-        if (player.isSecondaryUseActive() || !(level instanceof ServerLevel serverLevel)) {
+        if (!(level instanceof ServerLevel serverLevel)) {
             return InteractionResult.PASS;
         }
         BlockPos clicked = hit.getBlockPos();
         Optional<BlockPos> anchor = EilesAnvilManager.findActive(serverLevel, clicked);
         if (anchor.isEmpty()) {
+            return InteractionResult.PASS;
+        }
+        // 交互后立刻重发显示状态：否则要等 20 刻的周期同步，期间右键触发的预测/ack 回退会让顶部闪回岩浆块。
+        EilesAnvilManager.requestSync();
+        if (player.isSecondaryUseActive()) {
             return InteractionResult.PASS;
         }
         if (player.distanceToSqr(clicked.getX() + 0.5D, clicked.getY() + 0.5D, clicked.getZ() + 0.5D) > 64.0D) {
@@ -92,6 +97,7 @@ public final class EilesAnvilEvents {
         // 世界实际存岩浆块：没有模组的客户端看到的就是岩浆块。
         serverLevel.setBlock(placePos, Blocks.MAGMA_BLOCK.defaultBlockState(), 3);
         EilesAnvilManager.mark(serverLevel, placePos);
+        EilesAnvilManager.requestSync();
         if (!player.hasInfiniteMaterials()) {
             stack.shrink(1);
         }
@@ -109,6 +115,7 @@ public final class EilesAnvilEvents {
         }
         // 归还伊莱斯砧块物品（原版岩浆掉落保留，作为回退方块）。
         EilesAnvilManager.unmark(serverLevel, pos);
+        EilesAnvilManager.requestSync();
         ItemStack item = EilesAnvilItem.create();
         if (!serverPlayer.getInventory().add(item)) {
             serverPlayer.drop(item, false, Prediction.SERVER_ONLY);
