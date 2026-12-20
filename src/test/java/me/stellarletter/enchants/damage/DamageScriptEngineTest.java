@@ -256,6 +256,73 @@ class DamageScriptEngineTest {
     }
 
     @Test
+    void defaultProductionScriptRewritesVanillaAttackFormulas() throws Exception {
+        String source = defaultProductionScriptSource();
+        Map<String, DamageScriptFunction> helpers = Map.of(
+                "enchant_damage", arguments -> (Double) arguments.get(0) + 2.0D,
+                "item_attack_bonus", arguments -> 1.0D);
+        Map<String, DamageScriptFunction> noWeaponHelpers = Map.of(
+                "enchant_damage", arguments -> (Double) arguments.get(0),
+                "item_attack_bonus", arguments -> 0.0D);
+
+        assertEquals(8.5D, production(source, productionVariables(
+                attack("player_melee", 10.0D, "attack_strength_scale", 0.5D, "critical", true), 7.0D),
+                helpers, Map.of("empty", false)), 1.0E-9);
+        assertEquals(4.8D, production(source, productionVariables(
+                attack("player_sweep", 6.0D, "attack_strength_scale", 0.8D), 7.0D),
+                helpers, Map.of("empty", false)), 1.0E-9);
+        assertEquals(5.0D, production(source, productionVariables(
+                attack("player_stab", 10.0D, "attack_strength_scale", 0.5D, "cooldown_applied", true), 7.0D),
+                helpers, Map.of("empty", false)), 1.0E-9);
+        assertEquals(12.0D, production(source, productionVariables(
+                attack("player_stab", 10.0D, "attack_strength_scale", 0.5D, "cooldown_applied", false), 7.0D),
+                helpers, Map.of("empty", false)), 1.0E-9);
+        assertEquals(12.0D, production(source, productionVariables(
+                attack("stab", 10.0D), 7.0D), helpers, Map.of("empty", false)), 1.0E-9);
+        assertEquals(13.0D, production(source, productionVariables(
+                attack("mob_melee", 10.0D), 7.0D), helpers, Map.of("empty", false)), 1.0E-9);
+        assertEquals(8.0D, production(source, productionVariables(
+                attack("arrow", 2.0D, "projectile_speed", 1.5D, "crit_arrow", true, "crit_bonus", 2.0D), 6.0D),
+                helpers, Map.of("empty", false)), 1.0E-9);
+        assertEquals(3.0D, production(source, productionVariables(
+                attack("arrow", 2.0D, "projectile_speed", 1.5D, "crit_arrow", false, "crit_bonus", 0.0D), 3.0D),
+                noWeaponHelpers, null), 1.0E-9);
+        assertEquals(10.0D, production(source, productionVariables(
+                attack("mob_melee", 10.0D), 10.0D), noWeaponHelpers, null), 1.0E-9);
+        assertEquals(10.0D, production(source, productionVariables(
+                attack("trident", 8.0D), 8.0D), helpers, Map.of("empty", false)), 1.0E-9);
+        assertEquals(7.5D, production(source, productionVariables(
+                attack("other", 7.5D), 7.5D), helpers, null), 1.0E-9);
+    }
+
+    @Test
+    void productionScriptRequiresValidProducedDamage() {
+        DamageScriptException missing = assertThrows(DamageScriptException.class,
+                () -> production("final_damage = 1\n", Map.of(), Map.of(), null));
+        assertTrue(missing.getMessage().contains("produced_damage"), missing.getMessage());
+
+        DamageScriptException negative = assertThrows(DamageScriptException.class,
+                () -> production("produced_damage = -1\n", Map.of(), Map.of(), null));
+        assertTrue(negative.getMessage().contains("produced_damage"), negative.getMessage());
+
+        DamageScriptException notNumber = assertThrows(DamageScriptException.class,
+                () -> production("produced_damage = \"3\"\n", Map.of(), Map.of(), null));
+        assertTrue(notNumber.getMessage().contains("produced_damage"), notNumber.getMessage());
+    }
+
+    @Test
+    void productionScriptCanComputeFormulaFromAttackerSnapshot() throws Exception {
+        String source = """
+                produced_damage = source.entity.attributes["minecraft:attack_damage"] * attack.attack_strength_scale
+                """;
+        Map<String, Object> variables = new LinkedHashMap<>();
+        variables.put("raw_damage", 1.0D);
+        variables.put("source", Map.of("entity", Map.of("attributes", Map.of("minecraft:attack_damage", 12.0D))));
+        variables.put("attack", attack("player_melee", 12.0D, "attack_strength_scale", 0.25D));
+        assertEquals(3.0D, production(source, variables, Map.of(), null), 1.0E-9);
+    }
+
+    @Test
     void syntaxErrorFromCompileHasPosition() {
         DamageScriptException error = assertThrows(DamageScriptException.class,
                 () -> ENGINE.compile("x = [1, 2\ny = 3\n"));
@@ -291,5 +358,45 @@ class DamageScriptEngineTest {
             assertNotNull(in, "默认伤害脚本资源不存在");
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
+    }
+
+    static String defaultProductionScriptSource() throws Exception {
+        try (InputStream in = DamageScriptEngineTest.class.getResourceAsStream(
+                "/roadtoloop/damage-production-script-default.script")) {
+            assertNotNull(in, "默认伤害产生脚本资源不存在");
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static Map<String, Object> attack(String kind, double baseDamage, Object... extra) {
+        Map<String, Object> attack = new LinkedHashMap<>();
+        attack.put("kind", kind);
+        attack.put("base_damage", baseDamage);
+        for (int i = 0; i + 1 < extra.length; i += 2) {
+            attack.put((String) extra[i], extra[i + 1]);
+        }
+        return attack;
+    }
+
+    private static Map<String, Object> productionVariables(Map<String, Object> attack, double rawDamage) {
+        Map<String, Object> variables = new LinkedHashMap<>();
+        variables.put("raw_damage", rawDamage);
+        variables.put("target", Map.of());
+        variables.put("source", Map.of("entity", Map.of(
+                "attributes", Map.of("minecraft:sweeping_damage_ratio", 0.5D))));
+        variables.put("world", Map.of());
+        variables.put("attack", attack);
+        return variables;
+    }
+
+    private static double production(
+            String source,
+            Map<String, Object> variables,
+            Map<String, DamageScriptFunction> functions,
+            Map<String, Object> weapon) throws DamageScriptException {
+        Map<String, Object> withWeapon = new LinkedHashMap<>(variables);
+        withWeapon.put("weapon", weapon);
+        return ENGINE.executeProduction(ENGINE.compile(source), withWeapon, functions, message -> {
+        });
     }
 }

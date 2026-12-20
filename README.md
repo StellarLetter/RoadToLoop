@@ -72,6 +72,12 @@ Minecraft **26.4** Fabric 模组，实现[特殊附魔与经验体系实现计�
   - 副作用辅助函数：`hurt_armor(x)`（只调用原版 `hurtArmor` 损耗盔甲耐久）和 `award_resistance_stats(before, after)`（只发放原版 `DAMAGE_RESISTED` / `DAMAGE_DEALT_RESISTED` 统计）。自定义脚本仍可使用原版快捷函数 `vanilla_armor(x)`（原版盔甲/无视/耐久公式）、`vanilla_magic(x)`（原版抗性提升 + 附魔保护）、`vanilla_settle(x)`（按顺序执行两者）直接执行原版公式。内置数学/列表辅助函数包括 `min`、`max`、`clamp`、`abs`、`floor`、`ceil`、`round`、`sqrt`、`pow`、`len`、`range`、`sum`、`int`、`float`、`str`、`bool`，以及 `log`/`print`（单次结算最多 20 条消息，写入服务端日志）。
   - 首次启动时，内置的默认文件会写入 `config/roadtoloop-damage.script`（路径可配置）。**默认代码在脚本中显式重写原版 26.4 伤害结算**：使用 floor 后的护甲、韧性、20 点护甲上限/20% 下限、武器附魔中的破甲、抗性提升效果、所有装备上的保护类附魔及其伤害类型条件、20 点附魔保护上限与伤害吸收；它不调用 `vanilla_armor`/`vanilla_magic`/`vanilla_settle`，只为保留原版副作用调用 `hurt_armor` 与 `award_resistance_stats`。文件头记录了所有变量、辅助函数与限制，并包含注释掉的自定义示例。
   - 热重载：服务端每秒检查一次脚本文件，并原子替换新编译的代码；`/roadtoloop reload` 与 `/roadtoloop damage reload` 会强制重载。该检查在服务端 tick 上运行，因此被 `pause-when-empty-seconds` 暂停的空 26.4 服务器在再次运行 tick 前不会轮询。新的非法代码会报告到日志与 `/roadtoloop damage status`，并继续保持上一个有效脚本。文件加载后删除也会保留上一个有效脚本；下一次显式重载/启动会重新创建默认文件。不新增命令注册项、网络包、客户端功能或依赖。
+- **自定义伤害产生脚本**
+  - 与结算脚本分开的另一个服务端脚本文件，默认 `config/roadtoloop-damage-production.script`（`damageProductionScriptFile`）。它在伤害交给目标之前运行，输出 `produced_damage` 取代原版在该位置算出的伤害；未启用、尚未加载或执行出错时回退到原版值。默认脚本用脚本显式重写原版 26.4 攻击公式（`kind` 见下），`other` 保持原值。
+  - 攻击公式接管点：`Player#attack` 主目标（`player_melee`）、`Player#doSweepAttack`（`player_sweep`）、`Player#stabAttack`（`player_stab`）、非玩家 `LivingEntity#stabAttack`（`stab`）、`Mob#doHurtTarget`（`mob_melee`）、`AbstractArrow#onHitEntity`（`arrow`）、`ThrownTrident#onHitEntity`（`trident`）。其余伤害（摔落、火焰、爆炸、药水、直接调用 `hurtServer` 的伤害等）在 `Player#hurtServer` / `LivingEntity#hurtServer` 入口以 `other` 运行。已由攻击位置算过的同一次调用不会在入口重复运行。
+  - 输入与结算脚本相同（`raw_damage`、`target`、`source`、`world`），另有 `weapon`（本次攻击实际使用的武器物品快照，可能是 `None`）与 `attack` 字典：`kind`、`base_damage`，以及按种类提供的 `attack_strength_scale`、`critical`（player_melee）、`cooldown_applied`（player_stab）、`projectile_speed` / `crit_arrow` / `crit_bonus`（arrow）。辅助函数 `enchant_damage(x)`（原版附魔增伤）与 `item_attack_bonus(x)`（原版物品攻击加成）；完整字段见默认脚本文件头。
+  - 保持原版：攻击能否发生、暴击与横扫的音效/粒子、击退、饥饿消耗、统计、物品耐久与附魔后置效果、难度缩放、无敌帧与盾牌格挡。脚本只决定伤害数值；箭的暴击随机加成以 `crit_bonus` 给出，自定义公式可自行忽略。
+  - 两个脚本共用 `damageScriptHotReload` 与服务端 tick 重载任务；`/roadtoloop damage reload` 同时重载两个脚本，`/roadtoloop damage status` 分别显示两个脚本的开关/文件/版本/错误。
 - **猩红经验**
   - 每名玩家独立的等级/进度池，使用原版经验曲线。
   - 玩家死亡时，其全部猩红经验（当前等级 + 进度按原版曲线换算为点数）以猩红经验球掉落，猩红等级/进度清零。任何玩家都能吸收这些经验球；吸收会增加猩红经验，绝不会喂给经验修补或原版经验。除非开启 `dropCrimsonOnKeepInventory`，否则遵守 `keepInventory`。
@@ -109,7 +115,7 @@ $env:GRADLE_USER_HOME='D:\Gradle\home'
 .\gradlew.bat build
 ```
 
-Jar：`build/libs/roadtoloop-0.4.0.jar`。
+Jar：`build/libs/roadtoloop-0.5.0.jar`。
 
 显式部署任务（`build` 不会自动运行）：
 
@@ -139,9 +145,11 @@ Jar：`build/libs/roadtoloop-0.4.0.jar`。
 | `eilesAnvilBaseBlocks` | `#minecraft:anvil` | 伊莱斯砧 2×2 底层的方块 ID / `#标签`，以逗号分隔（顶层始终回退为岩浆块，并要求使用伊莱斯砧物品） |
 | `eilesAnvilBrandLevel` | `1` | 从伊莱斯砧取出的物品所附加的烙印等级 |
 | `eilesAnvilScorchLevel` | `1` | 从伊莱斯砧取出的物品所附加的灼热等级 |
-| `damageScriptEnabled` | `true` | 启用自定义伤害结算脚本；默认脚本用脚本显式重写原版公式 |
-| `damageScriptFile` | `roadtoloop-damage.script` | 脚本文件路径；相对路径按配置目录解析 |
-| `damageScriptHotReload` | `true` | 每秒检查一次脚本文件并热重载变更的代码 |
+| `damageScriptEnabled` | `true` | 启用自定义伤害结算脚本；默认脚本用脚本显式重写原版结算公式 |
+| `damageScriptFile` | `roadtoloop-damage.script` | 结算脚本文件路径；相对路径按配置目录解析 |
+| `damageProductionScriptEnabled` | `true` | 启用自定义伤害产生脚本（攻击公式与进入 `hurtServer` 前的数值）；默认脚本显式重写原版攻击公式 |
+| `damageProductionScriptFile` | `roadtoloop-damage-production.script` | 产生脚本文件路径；相对路径按配置目录解析 |
+| `damageScriptHotReload` | `true` | 每秒检查两个伤害脚本文件并热重载变更的代码 |
 
 ## 命令
 
@@ -157,9 +165,9 @@ Jar：`build/libs/roadtoloop-0.4.0.jar`。
 - `/roadtoloop cost clear [player]` —— OP。清除所有代价状态，并恢复生命枯竭造成的最大生命损失。
 - `/roadtoloop cost status [player]` —— OP。列出当前生效的代价，包含剩余灼烧 tick / 累计生命枯竭降低量。
 - `/roadtoloop cost item <brand|scorch> <level>` —— OP。设置手中物品的烙印或灼热等级（0 表示移除）。
-- `/roadtoloop reload` —— 重载配置（OP）。同时重新读取伊莱斯砧方块列表并强制重载伤害脚本。
-- `/roadtoloop damage reload` —— 立即重新读取伤害脚本；若文件缺失则重新创建默认文件（OP）。
-- `/roadtoloop damage status` —— 显示启用/热重载状态、脚本文件、已加载的版本/时间以及最近一次加载/运行错误（OP）。
+- `/roadtoloop reload` —— 重载配置（OP）。同时重新读取伊莱斯砧方块列表并强制重载两个伤害脚本。
+- `/roadtoloop damage reload` —— 立即重新读取伤害结算与伤害产生脚本；若文件缺失则重新创建对应的默认文件（OP）。
+- `/roadtoloop damage status` —— 分别显示两个伤害脚本的启用/热重载状态、脚本文件、已加载的版本/时间以及最近一次加载/运行错误（OP）。
 - `debug=true` 时，仅 OP 可用的 `/roadtoloop debug ...` 命令：`putbook`、`scan`、`openenchant`、`openshelf`、`setitem`、`click`、`state`、`dropcrimson`、`expset`、`expinfo`。
 
 ## 本次会话中的验证结果
@@ -188,6 +196,7 @@ Jar：`build/libs/roadtoloop-0.4.0.jar`。
 - 伊莱斯砧与代价、语音与乱码（0.4.0）：`./gradlew build` 通过，包括新的 `EilesAnvilDataTest`（已保存数据编解码）与 `MindDamageTextTest`。一次独立 Fabric 26.4 开发服务器（端口 25666，**装有 Simple Voice Chat**）初始化了 roadtoloop，加载了 voicechat 插件 id `roadtoloop`、已保存数据类型，并无错误到达 `Done`。实机客户端检查：0.4.0 模组客户端用 `/roadtoloop anvil build 0 100 0` 搭建结构，并渲染出带岩浆盖的合并 2×2×2 砧；右键它打开了原版砧界面；mods 文件夹为空的无模组客户端加入后看到了兜底的 4 砧 + 4 岩浆块。给该无模组玩家施加 `沉重` 后，客户端栏显示饥饿 **6**，而侧边栏 `饱食度` 行显示真实 **17**（服务端保留真实饥饿值并每秒发送强制生命包）。给模组玩家施加 `心灵损伤` 并发送聊天后，服务端→客户端聊天与玩家自己的聊天都显示为原版 `§k` 字符。**注册表同步修复**：早期一个在服务端注册显示方块的 0.4.0 构建会让仅有 Fabric API 的客户端因 “Received a registry entry that is unknown to this client” 被踢出；最终构建**只在客户端**注册该方块，并通过 `EilesDisplayPayload` 发送其状态。最终构建复测：仅有 Fabric API 的客户端（fabric-api jar，无 roadtoloop）成功加入，模组客户端仍渲染合并模型（夜视下俯视）。**最终仅客户端注册构建尚未实机测试**：砧菜单、放置/破坏伊莱斯砧物品以取回物品、`沉重` 的模组客户端疾跑阻止、语音麦克风/收听取消（已确认插件加载，未测音频）、告示牌文本乱码、标题/副标题/动作栏/打开界面标题乱码，以及精确的无模组兜底视图（兜底逻辑/服务端世界存储未变）。
 - 追踪箭空指针崩溃修复（2026-12-19）：26.4 的 `AbstractArrow#getWeaponItem()` 对未记录武器的箭（骷髅/发射器/旧箭/武器损坏后）返回 `null`，原实现直接传给 `EnchantmentUtil.level` 导致 `stack.isEmpty()` NPE，服务端 tick 崩溃（云端崩溃日志 `HomingHandler.onArrowTick` / `EnchantmentUtil.level`）。现在 `EnchantmentUtil.level` 把 `null` 栈与空栈同等视为 0 级，`HomingHandler.onArrowTick` 在武器为空时清除该箭状态并直接返回；新增单测 `EnchantmentUtilTest.nullOrEmptyStackHasNoEnchantmentLevel` 覆盖这两种输入，`./gradlew build` 通过。真实追踪箭逻辑不变；本次未实机复测。
 - 盾牌附魔台重振（2026-12-20）：`./gradlew build` 通过（全部单测通过）。独立 `./gradlew runServer`（Fabric 26.4，工作树内独立世界，端口 25701）启动到 `Done` 并加载了 `EnchantmentMenuMixin` 的三个新增重定向（`isEnchantable`、`getEnchantmentCost`、`selectEnchantment`），无 mixin 注入错误后已停止。**尚未实机测试**：把盾牌放入满 15 个特殊书架的附魔台，确认第三档只出现特殊报价（重振或升格耐久）且点击写入附魔、不满足条件时仍无报价；模组客户端与仅 Fabric API 客户端的界面显示也待实机确认。
+- 自定义伤害产生脚本（0.5.0，2026-12-20）：`./gradlew build` 通过，包括 `DamageScriptEngineTest` 的默认产生脚本公式断言（player_melee / player_sweep / player_stab / stab / mob_melee / arrow / trident / other，含空手与暴击箭加成）与 `produced_damage` 校验，以及 `DamageScriptManagerTest` 的两个脚本各自默认生成、独立开关、独立热重载/语法错误保留上一有效版本、运行错误按阶段记录。独立 Fabric 26.4 开发服务器（端口 25670，RCON，超平坦世界）无 mixin 错误启动，两个默认脚本都加载为第 1 版。实机 RCON 检查：默认脚本下 `/damage` 4 点使猪 10 → 6（`other` 保持原值）；把产生脚本改为 `produced_damage = raw_damage * 2` 后 `/damage` 2 点使猪 6 → 2（产生值 4 再经结算）；改为 `produced_damage = missing_var` 后伤害回退为原版 1 点（猪 2 → 1），`/roadtoloop damage status` 单独记录「伤害产生脚本」的运行错误；直接写入 `produced_damage = raw_damage * 3` 后不执行命令，约 1 秒内自动热重载（产生脚本第 2 版），`/damage` 2 点使猪 10 → 4；`/roadtoloop damage reload` 报告两个脚本各自的版本。模组客户端（0.4.0 jar）加入同一开发服后，用测试期临时命令在服务端调用 `Player#attack` / `Player#stabAttack` / `LivingEntity#stabAttack`（测试后命令已移除）实测：钻石剑满蓄力近战 20 → 13（7 点），锋利 V 钻石剑原版 `raw_damage = 10`，默认产生脚本同样 20 → 10 且状态无运行错误；钻石剑横扫主目标 20 → 13.112、副目标 20 → 19.06（7 / 1 点经僵尸 2 点护甲结算）；玩家突刺 4 点（cooldown 生效）20 → 16；僵尸空手突刺 4 点（weapon 为 `None`）20 → 16；僵尸空手近战每击 3 点（村民 100 → 85，约 5 击）；只对 `mob_melee` ×2 的脚本使僵尸每击 6 点（村民 100 → 88，约 2 击）；无武器落箭（damage 2、速度 0.2）20 → 19；落下的三叉戟 20 → 12（8 点）。各攻击位置的日志确认了 `attack.kind`、`base_damage`、`attack_strength_scale`、`critical`、`cooldown_applied`、`projectile_speed`、`crit_arrow`、`crit_bonus` 与 `weapon` 的取值；未用真实鼠标/键盘触发攻击，未实测带弓的箭、暴击箭随机加成与带 `item_attack_bonus` 的物品（这些路径由单测覆盖）。
 - 自定义伤害脚本（2026-12-19）：`./gradlew build` 通过，包括 `DamageScriptEngineTest`（Python 风格控制流/集合/运算符/函数、默认脚本、原始盔甲附魔列表、输出校验、步数限制）与 `DamageScriptManagerTest`（默认文件生成、热重载、非法重载回退、缺失文件回退/重新生成、运行时错误状态）。独立 Fabric 26.4 开发服务器（端口 25670，RCON）同时加载 `LivingEntityDamageScriptMixin` 与 `PlayerDamageScriptMixin` 并无错误启动；首次启动写出 `config/roadtoloop-damage.script` 并加载 revision 1。实机 RCON 检查：默认脚本使僵尸在 `/damage ... 4` 下从 20 降到 16 生命；把有效代码替换为 `final_damage = 1` 并执行 `/roadtoloop damage reload` 后，僵尸受到的 4 点伤害变为 20 → 19；热重载 `final_damage = 2`（revision 2）使猪受到的 4 点伤害变为 10 → 8；热重载 `final_damage = len(target.armor_enchantments)`（revision 3）后，装备保护 IV 钻石胸甲的僵尸受到 4 点命令伤害只掉 1 点生命，确认原始盔甲附魔列表已填充；热重载 `absorbed_damage = min(target.absorption, raw_damage)`（revision 4）后，带有伤害吸收 V（20 点吸收）的猪吸收了 4 点，生命保持 10 而吸收降到 16。旧 jar 的 0.4.0 模组客户端加入同一服务器：在 `final_damage = 3` 且 `natural_health_regeneration=false` 时，`/damage EilesTester 4` 使玩家生命从 19.5 变为 16.5，确认了单独的 `Player#actuallyHurt` 重写路径。`/roadtoloop damage status` 报告了已加载文件与 revision。服务器 tick 循环运行时验证了自动热重载（该空测试服务器设置 `pause-when-empty-seconds=0`）。未实机测试：死亡/不死图腾、击退与受伤音效路径，以及实机服务器上的热重载失败（单测覆盖了后者）。默认代码随后改为在脚本中显式重写原版结算（不再调用 `vanilla_armor`/`vanilla_magic`/`vanilla_settle`，只为原版副作用调用 `hurt_armor` 与 `award_resistance_stats`），并在新的独立 Fabric 26.4 开发服务器上复测：无甲猪在 4 点 `player_attack` 下 10 → 6；装备保护 IV 钻石胸甲的僵尸（armor_value 10、韧性 2、EPF 4）在 4 点 `player_attack` 下 20 → 17.768959；抗性提升 V 的猪受到 4 点伤害仍为 10 → 10；破甲 IV 钉头锤攻击者攻击护甲值 10 的僵尸时 20 → 16。新单测覆盖默认显式公式的盔甲/韧性/保护、抗性提升+破甲+火焰保护及绕过标志；默认脚本测试只提供 `hurt_armor` 与 `award_resistance_stats`，因此默认代码不可能依赖原版快捷函数。
 - 斧头升格锋利修复（2026-12-20）：`./gradlew build` 通过（含 `AscensionTableTest.sharpnessAscensionIsNotOfferedOnAxes`：锋利 + 斧头为 false，锋利 + 非斧头为 true，非可附魔物品为 false）。升格候选筛选现在调用 `AscensionTable.supportsAscension`，在 `canEnchant` 基础上排除“锋利 + 斧头”；原版 `sharpness.json` 的 `#minecraft:enchantable/sharp_weapon` 包含 `#minecraft:axes`，这是原 bug 的来源。**尚未实机测试**：把斧头放进满 15 特殊书架的附魔台验证特殊报价不再出现锋利。
 - 无模组客户端的额外红色粒子（0.4.0）：隔离 Fabric 26.4 服务器（端口 25571）加上仅有 Fabric API 的客户端（无 roadtoloop）。通过 `/roadtoloop debug putbook` 在 15 个有效书架中的 2 个放入特殊书（`debug scan` 回报 有效书架=15，特殊=2），`debug openenchant` 为无模组玩家打开附魔台菜单后截图：附魔台上除原有红色尘埃（`DUST`）外，还出现了新增的红色药水涡旋粒子（`ENTITY_EFFECT`，纯红）与红→暗红变色尘粒（`DUST_COLOR_TRANSITION`）；两者都以小数量（每 5 / 10 tick 各 1 个）仅通过 `ServerLevel#sendParticles(player, ...)` 发给该无模组玩家。装有模组客户端的按书架染色分支未改动。`./gradlew build` 通过。
@@ -217,3 +226,5 @@ Jar：`build/libs/roadtoloop-0.4.0.jar`。
   - 该语言有意保持为小型子集（无 `def`/`class`/`import`，无文件/网络/Java 访问，每行一条语句，无多行括号续行）。`for`/`while` 循环受 100000 条语句上限约束。
   - 自动热重载在服务端 tick 上运行，因此被 `pause-when-empty-seconds` 暂停的空服务器不会轮询；`/roadtoloop reload` 与 `/roadtoloop damage reload` 仍可按需执行。
   - 既不调用 super、也不经过玩家路径的 `actuallyHurt` 重写（例如身体盔甲吸收全部伤害的狼）保持原版行为，不会调用伤害脚本。
+  - 伤害产生脚本只替换交给目标的伤害数值；原版攻击判定、暴击/横扫判定及其音效与粒子、击退（其伤害参数仍按原版值）、饥饿消耗、统计与后置效果保持不变。`other` 没有攻击公式输入（`base_damage = raw_damage`），只提供 `raw_damage` 与 `target` / `source` / `world` 快照。覆写 `doHurtTarget` 且不调用 super 的生物（如铁傀儡、蜜蜂）由 `other` 兜底。
+  - 产生脚本的默认公式在脚本中用 double 运算后转回 float，极端数值可能与原版 float 运算有末位差异。`arrow` 的 `crit_bonus` 是原版这一次暴击箭随机加成的数值；重写箭公式时若改变伤害基准，它不会随新基准重新随机。

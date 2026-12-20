@@ -1,0 +1,125 @@
+# 朔望之路（roadtoloop）自定义伤害产生脚本
+#
+# 调用时机：一次伤害即将交给目标之前。攻击伤害会在原版攻击公式的计算位置运行本脚本
+# （玩家近战/横扫/突刺、生物近战、箭、三叉戟）；其余伤害（摔落、火焰、爆炸、药水、
+# 直接调用 hurtServer 的自定义攻击等）在目标 hurtServer 开头以 kind = "other" 运行。
+# 脚本算出的 produced_damage 会取代原版传入的伤害，继续走原版的受伤前置（难度缩放、无敌帧、
+# 冷却、盾牌格挡、头盔、冻结倍率）与伤害结算脚本。
+# 脚本未启用、尚未加载或执行出错时，回退到该位置原版算出的值。
+#
+# 公式输入之外的原版行为保持原版：攻击能否发生、暴击与横扫的音效/粒子、击退、饥饿消耗、
+# 统计、物品耐久与附魔后置效果都由原版负责；脚本只决定伤害数值。
+#
+# 脚本语言与结算脚本相同（Python 风格精简子集，没有 def/class/import/字符串方法）。
+# 每次执行最多 100000 条语句；单次最多 20 条 log。
+#
+# ===== 输入变量 =====
+# raw_damage   原版在该位置算出的伤害（float 快照）；脚本出错时也回退到它
+# target       目标实体快照（字段与结算脚本相同）
+# source       伤害来源快照（字段与结算脚本相同：type/tags/weapon/entity/direct_entity/...）
+# world        世界快照（dimension/clock_time/raining/thundering）
+# weapon       本次攻击实际使用的武器物品快照（与 source.weapon 不同，箭/三叉戟通常只有这里非 None）；空手或没有武器时是 None
+# attack       本次伤害的产生信息（字典）：
+#   kind          产生位置：player_melee / player_sweep / player_stab / stab / mob_melee / arrow / trident / other
+#   base_damage   该位置公式的初始伤害输入：
+#                   player_melee  = 攻击力属性（或三叉戟旋转攻击的伤害）
+#                   player_sweep  = 主目标经过冷却、物品加成与暴击后的基础伤害
+#                   player_stab   = 突刺的基础伤害
+#                   stab          = 非玩家实体突刺的基础伤害
+#                   mob_melee     = 生物攻击力属性
+#                   arrow         = 箭的基础伤害（乘速度与附魔之前）
+#                   trident       = 8.0
+#                   other         = raw_damage
+#   attack_strength_scale  仅 player_melee / player_sweep / player_stab：攻击蓄力比例（0..1）
+#   critical               仅 player_melee：原版本次是否判定为暴击（蓄力 > 0.9 且满足暴击条件）
+#   cooldown_applied       仅 player_stab：原版本次是否应用了蓄力加成（使用武器槽物品时可能不应用）
+#   projectile_speed       仅 arrow：命中时的速度长度
+#   crit_arrow             仅 arrow：本次是否为暴击箭
+#   crit_bonus             仅 arrow：原版暴击箭本次随机额外加的伤害（非暴击为 0）
+#
+# ===== 可用辅助函数 =====
+# enchant_damage(x)     原版 EnchantmentHelper.modifyDamage：用本次武器、目标与伤害来源给伤害值 x 应用附魔增伤；
+#                       没有武器（weapon 为 None 或空）时原样返回 x，等价于原版对空手/空物品的调用
+# item_attack_bonus(x)  原版武器物品的 getAttackDamageBonus(目标, x, 伤害来源)；没有武器时返回 0
+#                       （等价于空手物品的加成）
+# 通用函数与结算脚本相同：min/max/abs/floor/ceil/round/sqrt/pow/clamp/len/range/int/float/str/bool/sum/log/print
+#
+# ===== 输出变量 =====
+# produced_damage  必填：本次产生的伤害（非负有限数字，不超过 float 上限）
+#
+# ===== 默认代码：用脚本显式重写原版 26.4 攻击公式 =====
+# other 没有攻击公式，保持原版算出的 raw_damage。
+produced_damage = raw_damage
+
+if attack.kind == "player_melee":
+    # Player#attack：蓄力缩放、附魔增伤单独乘蓄力、物品加成、暴击 ×1.5。
+    base = attack.base_damage
+    scale = attack.attack_strength_scale
+    magic_boost = scale * (enchant_damage(base) - base)
+    damage = base * (0.2 + scale * scale * 0.8)
+    damage = damage + item_attack_bonus(damage)
+    if attack.critical:
+        damage = damage * 1.5
+    produced_damage = damage + magic_boost
+
+elif attack.kind == "player_sweep":
+    # Player#doSweepAttack：横扫伤害 = (1 + 横扫伤害比例 × 基础伤害) 经附魔增伤后乘蓄力。
+    ratio = source.entity.attributes["minecraft:sweeping_damage_ratio"]
+    sweep = 1.0 + ratio * attack.base_damage
+    produced_damage = enchant_damage(sweep) * attack.attack_strength_scale
+
+elif attack.kind == "player_stab":
+    # Player#stabAttack：附魔增伤单独乘蓄力；只有原版应用冷却时才缩放基础伤害与附魔增伤。
+    base = attack.base_damage
+    magic_boost = enchant_damage(base) - base
+    if attack.cooldown_applied:
+        scale = attack.attack_strength_scale
+        magic_boost = magic_boost * scale
+        base = base * (0.2 + scale * scale * 0.8)
+    produced_damage = base + magic_boost
+
+elif attack.kind == "stab":
+    # LivingEntity#stabAttack（非玩家实体）。
+    produced_damage = enchant_damage(attack.base_damage)
+
+elif attack.kind == "mob_melee":
+    # Mob#doHurtTarget：攻击力属性经附魔增伤后加物品加成。
+    damage = enchant_damage(attack.base_damage)
+    produced_damage = damage + item_attack_bonus(damage)
+
+elif attack.kind == "arrow":
+    # AbstractArrow#onHitEntity：附魔增伤 → 乘速度并向上取整 → 暴击箭的随机加成。
+    base = enchant_damage(attack.base_damage)
+    damage = ceil(clamp(attack.projectile_speed * base, 0.0, 2147483647.0))
+    if attack.crit_arrow:
+        damage = damage + attack.crit_bonus
+    produced_damage = damage
+
+elif attack.kind == "trident":
+    # ThrownTrident#onHitEntity：固定 8 点经附魔增伤。
+    produced_damage = enchant_damage(attack.base_damage)
+
+# ===== 自定义示例（使用时请替换或注释掉上面的默认代码） =====
+#
+# 例 1：所有伤害翻倍。
+# produced_damage = raw_damage * 2
+#
+# 例 2：玩家近战不再用原版公式，改为 攻击力 × 蓄力 × 2，忽略附魔与暴击。
+# if attack.kind == "player_melee":
+#     produced_damage = attack.base_damage * attack.attack_strength_scale * 2
+# else:
+#     produced_damage = raw_damage
+#
+# 例 3：箭的伤害不再乘速度，只按附魔后的基础伤害。
+# if attack.kind == "arrow":
+#     produced_damage = enchant_damage(attack.base_damage)
+# else:
+#     produced_damage = raw_damage
+#
+# 例 4：按攻击者力量效果加伤。
+# bonus = 0.0
+# if source.entity != None and source.entity.is_living:
+#     for effect in source.entity.effects:
+#         if effect.id == "minecraft:strength":
+#             bonus = (effect.amplifier + 1.0) * 2.0
+# produced_damage = raw_damage + bonus

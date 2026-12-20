@@ -17,6 +17,9 @@ public final class DamageScriptSettlement {
 
     public static DamageScriptResult evaluateOrNull(
             LivingEntity target, ServerLevel level, DamageSource source, float damage) {
+        if (!DamageScriptManager.get().isActive(DamageScriptPhase.SETTLEMENT)) {
+            return null;
+        }
         try {
             DamageScriptAccess access = (DamageScriptAccess) target;
             Map<String, Object> variables = DamageScriptBindings.build(target, level, source, damage);
@@ -45,12 +48,13 @@ public final class DamageScriptSettlement {
             });
             return DamageScriptManager.get().evaluate(variables, functions);
         } catch (DamageScriptException e) {
-            DamageScriptManager.get().recordRuntimeFailure(e);
+            DamageScriptManager.get().recordRuntimeFailure(DamageScriptPhase.SETTLEMENT, e);
             return null;
         } catch (RuntimeException e) {
-            DamageScriptManager.get().recordRuntimeFailure(new DamageScriptException(
-                    "伤害脚本执行异常：" + e.getClass().getSimpleName()
-                            + (e.getMessage() == null ? "" : "：" + e.getMessage())));
+            DamageScriptManager.get().recordRuntimeFailure(DamageScriptPhase.SETTLEMENT,
+                    new DamageScriptException(
+                            "伤害脚本执行异常：" + e.getClass().getSimpleName()
+                                    + (e.getMessage() == null ? "" : "：" + e.getMessage())));
             return null;
         }
     }
