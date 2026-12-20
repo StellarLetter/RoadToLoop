@@ -2,6 +2,7 @@ package me.stellarletter.enchants.mixin;
 
 import me.stellarletter.enchants.ModInfo;
 import me.stellarletter.enchants.config.ModConfig;
+import me.stellarletter.enchants.table.EfficiencyAscensionBonus;
 import me.stellarletter.enchants.table.EnchantmentTablePosAccess;
 import me.stellarletter.enchants.table.ShelfScanner;
 import me.stellarletter.enchants.table.SpecialOfferService;
@@ -305,6 +306,9 @@ public abstract class EnchantmentMenuMixin implements EnchantmentTablePosAccess 
             return;
         }
         boolean applied = Boolean.TRUE.equals(cir.getReturnValue());
+        if (applied) {
+            EfficiencyAscensionBonus.apply(this.enchantSlots.getItem(0));
+        }
         if (applied && player instanceof ServerPlayer serverPlayer && !serverPlayer.hasInfiniteMaterials()) {
             CrimsonXpManager.spendLevels(serverPlayer, this.roadtoloop$clickCrimsonCost);
         }

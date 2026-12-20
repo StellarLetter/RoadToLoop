@@ -13,6 +13,7 @@ Minecraft **26.4** Fabric 模组，实现[特殊附魔与经验体系实现计�
   - 锋利 / 力量：最高 **IX**
   - 多重射击 / 火矢：最高 **III**
   - 实现方式：不改原版 `max_level`。特殊报价会把超上限等级直接写入物品的附魔组件（`ItemEnchantments.Mutable.upgrade` 只会截断到 255）。原版附魔台生成永远不会看到这些等级。
+  - 效率数值：物品上的效率 **VI / VII** 等级不变（名称、报价概率、升格门槛照旧），但采矿速度按原版 **VII / IX** 的数值计算（`等级² + 1`：50 与 82）。做法是在物品的 `attribute_modifiers` 组件里追加一条 `mining_efficiency` 的 `add_value` 修饰符（VI +13、VII +32，id `roadtoloop:efficiency_ascension_bonus`），并以原版的 `display: hidden` 隐藏其提示框行。附魔台写入、伊莱斯砧合并、以及 `/roadtoloop fix` 都会按当前等级重算这条修饰符；服务端和无 mod 客户端都按补偿后的速度挖掘。不做旧存档自动迁移，旧物品可用 `/roadtoloop fix` 一键修正。
 - **新增自定义附魔**（数据驱动 JSON）：
   - 扩容 `roadtoloop:expansion` —— 胸甲，等级 I–III，额外 +3/+6/+9 个物品栏槽位。
   - 扩容背包界面：装有本模组客户端时，扩容槽位直接绘制在**原版物品栏界面的右侧**，呈 3 列网格，高度与当前容量精确一致（3/6/9 格；容量为 0 时不显示）。这些槽位属于玩家自己的物品栏菜单（容器 id 0），因此拿起、放下以及 Shift 点击移出都沿用普通物品栏交互。服务端只对注册了本模组通道的客户端追加这些额外菜单槽位；没有本模组的客户端保持原版 46 格物品栏菜单，并使用 `/roadtoloop backpack` 的箱子式兜底界面。原先用于独立背包窗口的 **B** 键绑定已移除。
@@ -148,6 +149,7 @@ Jar：`build/libs/roadtoloop-0.4.0.jar`。
 - `/roadtoloop anvil [player]` —— 给予 4 个伊莱斯砧物品（用于顶层的带标记砧物品；OP）。
 - `/roadtoloop anvil build <x> <y> <z>` —— 管理员/测试辅助：在该锚点放置完整的 4 砧 + 4 标记顶层伊莱斯砧结构（OP）。
 - `/roadtoloop backpack` —— 打开箱子式扩容兜底界面（所有玩家；面向没有本模组的客户端——模组客户端改用物品栏界面）。
+- `/roadtoloop fix` —— 按物品当前的效率等级重算自己**全背包**物品的采矿速度补偿（所有玩家，无权限，只作用于执行者自己）。
 - `/roadtoloop xp get [player]`、`xp add <points> [player]`、`xp set <level> [player]`、`xp unlock [player]` —— OP。
 - `/roadtoloop potion give <kind> [version] [form] [player]` —— OP。`kind`：`reach`、`fake_wings`、`danger`、`peace`、`glow`、`mark`、`scales`、`saturation`；`version`：`base`（默认）、`long`、`strong`；`form`：`potion`（默认）、`splash`、`lingering`。
 - `/roadtoloop potion status [player]`、`/roadtoloop potion clear [player]` —— OP。

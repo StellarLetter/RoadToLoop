@@ -18,6 +18,7 @@ import me.stellarletter.enchants.potion.PotionStatusData;
 import me.stellarletter.enchants.potion.PotionStatusManager;
 import me.stellarletter.enchants.potion.PotionVersion;
 import me.stellarletter.enchants.shelf.SpecialBook;
+import me.stellarletter.enchants.table.EfficiencyAscensionBonus;
 import me.stellarletter.enchants.xp.CrimsonXpData;
 import me.stellarletter.enchants.xp.CrimsonXpManager;
 import com.mojang.brigadier.CommandDispatcher;
@@ -59,6 +60,15 @@ public final class ModCommands {
         root.then(Commands.literal("backpack").executes(ctx -> {
             me.stellarletter.enchants.expansion.ExpansionMenuOpener.open(ctx.getSource().getPlayerOrException());
             return 1;
+        }));
+
+        // 无权限，只作用于执行者自己：按效率等级重算全背包物品的采矿速度补偿。
+        root.then(Commands.literal("fix").executes(ctx -> {
+            ServerPlayer player = ctx.getSource().getPlayerOrException();
+            int changed = EfficiencyAscensionBonus.applyToInventory(player);
+            player.inventoryMenu.broadcastChanges();
+            ctx.getSource().sendSuccess(() -> Component.literal("已修正 " + changed + " 件物品的效率补偿"), false);
+            return changed;
         }));
 
         root.then(Commands.literal("book")

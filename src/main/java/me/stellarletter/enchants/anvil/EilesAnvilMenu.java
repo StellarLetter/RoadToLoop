@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.objects.Object2IntMap.Entry;
 import me.stellarletter.enchants.config.ModConfig;
 import me.stellarletter.enchants.cost.ItemCosts;
 import me.stellarletter.enchants.mixin.AnvilMenuAccessor;
+import me.stellarletter.enchants.table.EfficiencyAscensionBonus;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
@@ -205,6 +206,7 @@ public final class EilesAnvilMenu extends AnvilMenu {
                 }
                 result.set(DataComponents.REPAIR_COST, baseCost);
                 EnchantmentHelper.setEnchantments(result, enchantments.toImmutable());
+                EfficiencyAscensionBonus.apply(result);
                 ItemCosts.applyAnvilCosts(result, ModConfig.eilesAnvilBrandLevel, ModConfig.eilesAnvilScorchLevel);
             }
             this.resultSlots.setItem(0, result);
