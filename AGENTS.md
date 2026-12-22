@@ -11,7 +11,8 @@
 | 仓库根 | `mods/SpecialEnchant`（独立 git 仓库，非 SMP 子模块），包名 `me.stellarletter.enchants`，mod id `roadtoloop` |
 | 平台 | Minecraft 26.4 / Fabric Loader 0.20.1 / Fabric API 0.169.4+26.4 / Loom 1.19-SNAPSHOT / Java 25 |
 | 本机工具链 | `JAVA_HOME=D:\Java\jdk-25.0.4.1+1`，`GRADLE_USER_HOME=D:\Gradle\home` |
-| 本地测试服 | `server/26.4-fabric-localtest`（其 `mods/` 下放 `roadtoloop-0.5.0.jar`） |
+| 本地测试服 | `server/26.4-fabric-localtest`（其 `mods/` 下放 `roadtoloop-0.6.0.jar`） |
+| Paper 插件 | `paper/` 独立 Gradle 子工程（Paper API 26.4 / paperweight userdev / Java 25），构建 `.\gradlew.bat -p paper build`，产物 `paper/build/libs/RoadToLoop-Paper-0.6.0.jar` |
 | 云端 | 本项目**不部署云端** |
 
 主要代码分布（`src/main/java/me/stellarletter/enchants/`）：
@@ -23,6 +24,7 @@
 - `compat/` 可选的 Simple Voice Chat 服务端集成；`client/` 猩红 HUD、附魔台显示、书架界面、客户端代价状态；`mixin/` 原版注入点；`network/` 仅在客户端注册通道后发送的 payload；
 - Simple Voice Chat 仅以 `compileOnly` 引用本地 `mods/voicechat-fabric-2.6.28+26.4.jar`，不会打进本 mod；服务端没有 voicechat 时 `voicechat` 入口不会加载。
 - 资源：`src/main/resources/assets/roadtoloop/`、`data/roadtoloop/`。
+- `paper/`：Paper 26.4 服务端移植（独立 Gradle 子工程，`-p paper` 构建）。`paper/src/main/java/me/stellarletter/enchants/paper/` 为平台层（入口、Paper 事件监听、配置、PDC 玩家数据、插件消息、命令）；其余平台无关的服务端源码通过 `sourceSets` 复用 `src/main/java`，Fabric 的 `mixin/`、`client/` 及 Fabric 专属入口/网络/事件类不进入 Paper 构建；同名类（如 `config/ModConfig`、`network/*`、`xp/CrimsonXpManager`、`anvil/EilesAnvilMenu`）在 `paper/src` 中提供 Paper 实现。客户端模组进服发送 `roadtoloop:handshake`，Paper 插件收到后才把玩家当作模组客户端并执行依赖模组的入服动作（扩容栏位、状态同步、伊莱斯砧显示）。
 
 ## 1. 修改流程：先给方案，再 fork，完成后合并
 
@@ -151,11 +153,11 @@ git branch -d agent/<task-slug>
 ```powershell
 $env:JAVA_HOME='D:\Java\jdk-25.0.4.1+1'
 $env:GRADLE_USER_HOME='D:\Gradle\home'
-.\gradlew.bat build                # 编译 + 测试；jar 输出 build/libs/roadtoloop-0.5.0.jar
+.\gradlew.bat build                # 编译 + 测试；jar 输出 build/libs/roadtoloop-0.6.0.jar
 .\gradlew.bat deployToTestServer   # 仅从主工作区、已合并的 master 执行
 ```
 
-- 改代码必须 `build` 通过；新增逻辑尽量补单元测试（JUnit 5 已配置，`src/test/java`）。
+- 改代码必须 `build` 通过；新增逻辑尽量补单元测试（JUnit 5 已配置，`src/test/java`）。Paper 侧另外跑 `.\gradlew.bat -p paper build`（含单测；共享测试从仓库根目录工作目录运行）。Paper 版不提供本地测试服部署任务；测试时把 jar 放进独立的 Paper 26.4 测试服（如 `server/26.4-paper-migrate-test`，不要动其他会话的服务器）。
 - **改 UI 必须实机验证**：mod 客户端与仅 Fabric API 的客户端各看一次，并与原版同场景对比；附魔台等需覆盖
   “猩红足够 / 不足 / 无 mod”三种状态。把结论写进 README。
 - 本地测试服 `server/26.4-fabric-localtest`；不碰云端。
