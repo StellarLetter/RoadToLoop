@@ -31,10 +31,7 @@ public final class RoadToLoopClient implements ClientModInitializer {
                     if (context.client().level == null) {
                         return;
                     }
-                    for (EilesDisplayPayload.Entry entry : payload.entries()) {
-                        context.client().level.setServerVerifiedBlockState(
-                                entry.pos(), EilesAnvilBlocks.state(entry.part()), 19);
-                    }
+                    ClientEilesDisplayState.onPayload(context.client().level, payload.entries());
                 }));
         ClientPlayNetworking.registerGlobalReceiver(CrimsonSyncPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> ClientCrimsonState.set(payload)));
@@ -52,6 +49,7 @@ public final class RoadToLoopClient implements ClientModInitializer {
             ClientShelfState.clear();
             ClientPotionState.clear();
             ClientCostState.clear();
+            ClientEilesDisplayState.clear();
         });
         ClientPlayNetworking.registerGlobalReceiver(ShelfUiPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> {

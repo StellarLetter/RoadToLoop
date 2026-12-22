@@ -9,7 +9,6 @@
     "AnvilMenuAccessor",
     "EnchantmentFullnameMixin",
     "EnchantmentMenuMixin",
-    "EilesDisplayBlockUpdateMixin",
     "ExperienceOrbMixin",
     "InventoryMenuMixin",
     "ItemStackCostMixin",
@@ -32,6 +31,7 @@
   "client": [
     "AbstractContainerScreenAccessor",
     "AbstractContainerScreenExpansionMixin",
+    "ClientBlockUpdateFilterMixin",
     "EffectsInInventoryPotionMixin",
     "EnchantParticleProviderMixin",
     "EnchantmentOptionButtonMixin",

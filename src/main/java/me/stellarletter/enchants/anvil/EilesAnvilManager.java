@@ -36,12 +36,6 @@ public final class EilesAnvilManager {
     private record SyncState(ResourceKey<Level> dimension, Map<BlockPos, Integer> sent) {
     }
 
-    /** 该玩家此刻是否正把 pos 当成伊莱斯砧显示方块看待（此时不能再把真实方块状态发给他）。 */
-    public static boolean isDisplayed(ServerPlayer player, BlockPos pos) {
-        SyncState state = SYNC_STATES.get(player.getUUID());
-        return state != null && state.dimension().equals(player.level().dimension()) && state.sent().containsKey(pos);
-    }
-
     /**
      * 玩家与结构交互（放置/破坏/右键）或结构被命令改变后调用：请求在本刻末尾立即重发显示状态。
      * 该 payload 一定晚于同刻的方块更新与 ack，客户端渲染前拿到的最后状态就是显示方块。
@@ -189,13 +183,12 @@ public final class EilesAnvilManager {
                 }
             }
         }
-        // 每次都重发一遍显示状态，防止客户端区块重载后丢失假方块。
-        if (!desired.isEmpty()) {
-            List<EilesDisplayPayload.Entry> entries = new ArrayList<>(desired.size());
-            for (Map.Entry<BlockPos, Integer> entry : desired.entrySet()) {
-                entries.add(new EilesDisplayPayload.Entry(entry.getKey(), entry.getValue()));
-            }
-            EilesDisplayPayload.send(player, entries);
+        // 每次都重发一遍显示状态，防止客户端区块重载后丢失假方块。空列表也必须发送：
+        // 模组客户端据此清空显示集合，结算期间拦下的真实方块更新。
+        List<EilesDisplayPayload.Entry> entries = new ArrayList<>(desired.size());
+        for (Map.Entry<BlockPos, Integer> entry : desired.entrySet()) {
+            entries.add(new EilesDisplayPayload.Entry(entry.getKey(), entry.getValue()));
         }
+        EilesDisplayPayload.send(player, entries);
     }
 }

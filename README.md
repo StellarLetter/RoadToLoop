@@ -42,7 +42,7 @@ Minecraft **26.4** Fabric 模组，实现[特殊附魔与经验体系实现计�
 - **伊莱斯砧**
   - 2×2×2 多方块结构：底层 4 块是**任意砧（默认 `#minecraft:anvil`，可用 `eilesAnvilBaseBlocks` 配置）**，另有 4 个顶层位置。顶层位置必须使用本模组的**伊莱斯砧物品**放置（`/roadtoloop anvil [player]` 给予 4 个）；不用该物品、直接用普通岩浆块搭出的结构不再生效。
   - 伊莱斯砧物品是带 `custom_data` 的**原版砧物品**（不新增物品注册表项），名称为 伊莱斯砧。对方块使用它会在真实世界中放置一个**岩浆块**，并记录该位置为伊莱斯方块。因此没有本模组的客户端看到的正是兜底形态：4 个砧 + 4 个岩浆块。
-  - 装有本模组时，会注册一个**新的显示方块 `roadtoloop:eiles_anvil`**，但**只在客户端注册**（服务端完全不注册它），且从不存储在服务端世界中。自定义 `roadtoloop:eiles_display` payload 告诉客户端要显示哪些位置/部件：`part=2` 是单个伊莱斯方块；4 个顶部伊莱斯方块 + 4 个底部砧组成 2×2×2 后，锚点位置得到 `part=0`（一个 2×2×2 合并模型：原版砧的形状/主体贴图，加岩浆盖），其余 7 个位置得到 `part=1` 不可见占位。服务端每秒（128 格内）按玩家重发这一显示 payload，结构被破坏时用普通方块更新恢复旧位置。放置/破坏伊莱斯顶部方块、对已激活结构右键（含潜行右键，同样会走到方块使用事件）、以及 `/roadtoloop anvil build` 之后，服务端会在同一游戏刻末尾立即补发一次该 payload（晚于本刻的方块更新与预测确认包），因此客户端渲染前最后拿到的总是显示方块，不会在交互后短暂看到顶部的岩浆回退方块。另外，发给正在显示这些位置的玩家的原版真实方块更新包（例如右键后方块使用处理器末尾重发被点方块与相邻方块时携带的岩浆块/铁砧）会被丢弃，显示中的位置只认该 payload。没有本模组的客户端永远不会收到该 payload，只看到兜底形态；因为服务端不注册新方块，仅有 Fabric API 的客户端也不会遇到未知注册表项。
+  - 装有本模组时，会注册一个**新的显示方块 `roadtoloop:eiles_anvil`**，但**只在客户端注册**（服务端完全不注册它），且从不存储在服务端世界中。自定义 `roadtoloop:eiles_display` payload 告诉客户端要显示哪些位置/部件：`part=2` 是单个伊莱斯方块；4 个顶部伊莱斯方块 + 4 个底部砧组成 2×2×2 后，锚点位置得到 `part=0`（一个 2×2×2 合并模型：原版砧的形状/主体贴图，加岩浆盖），其余 7 个位置得到 `part=1` 不可见占位。服务端每秒（128 格内）按玩家重发这一显示 payload，结构被破坏时用普通方块更新恢复旧位置。放置/破坏伊莱斯顶部方块、对已激活结构右键（含潜行右键，同样会走到方块使用事件）、以及 `/roadtoloop anvil build` 之后，服务端会在同一游戏刻末尾立即补发一次该 payload（晚于本刻的方块更新与预测确认包），因此客户端渲染前最后拿到的总是显示方块，不会在交互后短暂看到顶部的岩浆回退方块。另外，发给玩家的原版真实方块更新（例如右键后方块使用处理器末尾重发被点方块与相邻方块时携带的岩浆块/铁砧）不再由服务端丢弃，而是由客户端模组拦截：显示中的位置收到的更新先暂存，等下一次 `eiles_display` payload 更新显示集合后，不再显示的位置应用暂存的真实状态，仍显示的位置丢弃暂存更新；服务端在显示集合变空时也会发一次空 payload 供客户端清空集合。没有本模组的客户端永远不会收到该 payload，也不做任何拦截，只看到兜底形态；因为服务端不注册新方块，仅有 Fabric API 的客户端也不会遇到未知注册表项。
   - 破坏伊莱斯顶部方块时，除原版岩浆掉落外，还会向破坏者返还 1 个伊莱斯砧物品。（只有玩家直接破坏才返还物品；爆炸/活塞不返还。）
   - 右键已激活的结构（空手，或未手持伊莱斯砧物品时）会打开**原版砧界面**（`MenuType.ANVIL`；不新增菜单类型）。服务端替换结果逻辑：
     - 即使附魔互斥或不适用于该物品，也可以合并附魔，**只要结果等级低于该附魔的原版最高等级，或最高等级为 1**（例如锋利 IV + 亡灵杀手 IV 允许；锋利 V + 亡灵杀手 V 不允许；多重射击 I + 穿透 I 允许）。对每个已存在且与新附魔冲突的附魔都按同一规则检查。
@@ -116,7 +116,7 @@ $env:GRADLE_USER_HOME='D:\Gradle\home'
 .\gradlew.bat build
 ```
 
-Jar：`build/libs/roadtoloop-0.6.0.jar`。
+Jar：`build/libs/roadtoloop-0.6.1.jar`。
 
 显式部署任务（`build` 不会自动运行）：
 
@@ -134,7 +134,7 @@ Jar：`build/libs/roadtoloop-0.6.0.jar`。
 $env:JAVA_HOME='D:\Java\jdk-25.0.4.1+1'
 $env:GRADLE_USER_HOME='D:\Gradle\home'
 .\gradlew.bat -p paper build
-# 产物：paper/build/libs/RoadToLoop-Paper-0.6.0.jar
+# 产物：paper/build/libs/RoadToLoop-Paper-0.6.1.jar
 ```
 
 - **模块结构**：`paper/src/main/java` 只放 Paper 平台层（入口、事件监听、配置、PDC 数据存储、插件消息、Paper 版管理器/菜单）；其余与平台无关的服务端源码通过 Gradle `sourceSets` 复用 `src/main/java`，不复制一份。Fabric 的 mixin 包、客户端包和 Fabric 专属入口/网络/事件类不进入 Paper 构建。
@@ -143,11 +143,11 @@ $env:GRADLE_USER_HOME='D:\Gradle\home'
 - **配置与数据**：配置文件仍为服务器根下的 `config/roadtoloop.properties`（键与默认值同 Fabric 版）；伤害脚本仍为 `config/roadtoloop-damage.script` 与 `config/roadtoloop-damage-production.script`。玩家状态（猩红经验、代价、药水状态、扩容背包）保存在玩家 Bukkit PDC（JSON 编码，沿用原数据 record 的 CODEC）；**不迁移** Fabric attachment 旧数据。
 - **命令**：`/roadtoloop` 子命令与 Fabric 版一致；Paper 版管理员权限节点为 `roadtoloop.admin`（默认 OP，不读 OP 等级）。`debug=true` 的 `/roadtoloop debug ...` 测试命令暂未移植。
 - **已知平台差异**：
-  - 没有 Mixin：心灵损伤只对聊天/告示牌等事件可拦截的文本乱码，标题、副标题、动作栏、Boss 栏、已打开界面标题保持可读；伊莱斯砧“丢弃给显示玩家的真实方块更新包”改为 payload 重发 + 每 20 tick 同步兜底（交互后可能有极短一帧闪回岩浆块）。
+  - 没有 Mixin：心灵损伤只对聊天/告示牌等事件可拦截的文本乱码，标题、副标题、动作栏、Boss 栏、已打开界面标题保持可读；伊莱斯砧的真实方块更新拦截改由客户端模组完成（0.6.1 起），Paper 插件不需要丢包；≤0.6.1 的旧客户端在 Paper 上仍可能有极短一帧闪回岩浆块。
   - 扩容栏位通过 NMS 重建玩家 `InventoryMenu`（替换为带 9 个额外槽位的子类并整包同步）实现，需要模组客户端；无模组客户端仍走 `/roadtoloop backpack` 箱子兜底。
   - 沉重对无模组客户端的饥饿值遮盖改为每个 tick 重发被压到 6 的生命包，不再拦截原版发出的每个生命包。
   - 危险/和平药水的生成影响、心灵损伤语音过滤依赖 Paper 事件/Simple Voice Chat Bukkit 插件；语音集成仅在检测到 `voicechat` 插件时加载。
-  - 未在 Fabric 与 Paper 间迁移旧玩家数据；纸面版本为 0.6.0。
+  - 未在 Fabric 与 Paper 间迁移旧玩家数据；纸面版本为 0.6.1。
 
 ## 配置
 
@@ -196,7 +196,7 @@ $env:GRADLE_USER_HOME='D:\Gradle\home'
 
 ## 本次会话中的验证结果
 
-Paper 移植（0.6.0）：
+Paper 移植（0.6.1）：
 
 - Fabric：`./gradlew build` 通过，全部测试通过。
 - Paper：`./gradlew -p paper build` 通过；在独立的 Paper 26.4-71 服务器（端口 25580，`server/26.4-paper-migrate-test` 的空白副本）上启动，插件正常加载，`roadtoloop:expansion`/`homing`/`rally` 与 `roadtoloop:absolute` 注册成功（启动日志校验可附魔胸甲/弓/盾牌），伤害脚本默认文件生成并加载；RCON 执行 `/roadtoloop reload`、`/roadtoloop damage status` 正常返回。
