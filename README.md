@@ -140,7 +140,7 @@ $env:GRADLE_USER_HOME='D:\Gradle\home'
 - **模块结构**：`paper/src/main/java` 只放 Paper 平台层（入口、事件监听、配置、PDC 数据存储、插件消息、Paper 版管理器/菜单）；其余与平台无关的服务端源码通过 Gradle `sourceSets` 复用 `src/main/java`，不复制一份。Fabric 的 mixin 包、客户端包和 Fabric 专属入口/网络/事件类不进入 Paper 构建。
 - **客户端判定（握手）**：Fabric 客户端在 `ClientPlayConnectionEvents.JOIN` 主动发送 `HandshakePayload`（`roadtoloop:handshake`，VarInt 协议版本 1）。Paper 插件收到后把该玩家标记为模组客户端，再执行依赖它的入服动作（扩容栏位、状态同步、伊莱斯砧显示），并重发真实生命/饥饿值。未握手的玩家全程按原来的“仅服务端装 mod”兜底行为处理：原版界面 + 计分板/粒子/假饥饿值等。
 - **注册表**：自定义附魔 `roadtoloop:expansion` / `homing` / `rally`、伤害类型 `roadtoloop:absolute` 及其 `bypasses_*` 标签在 Paper 启动引导（`bootstrapper`）阶段通过 Registry Events API 注册，不再需要 datapack JSON；62 个酿造配方通过 `Bukkit.getPotionBrewer().addPotionMix` 注册。
-- **配置与数据**：配置文件仍为服务器根下的 `config/roadtoloop.properties`（键与默认值同 Fabric 版）；伤害脚本仍为 `config/roadtoloop-damage.script` 与 `config/roadtoloop-damage-production.script`。玩家状态（猩红经验、代价、药水状态、扩容背包）保存在玩家 Bukkit PDC（JSON 编码，沿用原数据 record 的 CODEC）；**不迁移** Fabric attachment 旧数据。
+- **配置与数据**：配置文件为插件数据目录下的 `plugins/RoadToLoop/roadtoloop.properties`（键与默认值同 Fabric 版）；伤害脚本为 `plugins/RoadToLoop/roadtoloop-damage.script` 与 `plugins/RoadToLoop/roadtoloop-damage-production.script`。旧的 `config/roadtoloop*` 不会自动迁移，需手工移到 `plugins/RoadToLoop/`。玩家状态（猩红经验、代价、药水状态、扩容背包）保存在玩家 Bukkit PDC（JSON 编码，沿用原数据 record 的 CODEC）；**不迁移** Fabric attachment 旧数据。
 - **命令**：`/roadtoloop` 子命令与 Fabric 版一致；Paper 版管理员权限节点为 `roadtoloop.admin`（默认 OP，不读 OP 等级）。`debug=true` 的 `/roadtoloop debug ...` 测试命令暂未移植。
 - **已知平台差异**：
   - 没有 Mixin：心灵损伤只对聊天/告示牌等事件可拦截的文本乱码，标题、副标题、动作栏、Boss 栏、已打开界面标题保持可读；伊莱斯砧的真实方块更新拦截改由客户端模组完成（0.6.1 起），Paper 插件不需要丢包；≤0.6.1 的旧客户端在 Paper 上仍可能有极短一帧闪回岩浆块。
@@ -151,7 +151,7 @@ $env:GRADLE_USER_HOME='D:\Gradle\home'
 
 ## 配置
 
-首次启动时会创建 `config/roadtoloop.properties`。默认值：
+首次启动时会创建 `config/roadtoloop.properties`（Paper 版为插件数据目录下的 `plugins/RoadToLoop/roadtoloop.properties`）。默认值：
 
 | 键 | 默认值 | 含义 |
 |---|---|---|
@@ -199,7 +199,7 @@ $env:GRADLE_USER_HOME='D:\Gradle\home'
 Paper 移植（0.6.1）：
 
 - Fabric：`./gradlew build` 通过，全部测试通过。
-- Paper：`./gradlew -p paper build` 通过；在独立的 Paper 26.4-71 服务器（端口 25580，`server/26.4-paper-migrate-test` 的空白副本）上启动，插件正常加载，`roadtoloop:expansion`/`homing`/`rally` 与 `roadtoloop:absolute` 注册成功（启动日志校验可附魔胸甲/弓/盾牌），伤害脚本默认文件生成并加载；RCON 执行 `/roadtoloop reload`、`/roadtoloop damage status` 正常返回。
+- Paper：`./gradlew -p paper build` 通过；在独立的 Paper 26.4-71 服务器（端口 25580，`server/26.4-paper-migrate-test` 的空白副本）上启动，插件正常加载，`roadtoloop:expansion`/`homing`/`rally` 与 `roadtoloop:absolute` 注册成功（启动日志校验可附魔胸甲/弓/盾牌），伤害脚本默认文件生成并加载；RCON 执行 `/roadtoloop reload`、`/roadtoloop damage status` 正常返回。配置文件、伤害脚本已改为插件数据目录 `plugins/RoadToLoop/` 下，`./gradlew -p paper build` 通过；测试服原有 `config/roadtoloop*` 已移到 `plugins/RoadToLoop/`（本次未重启服务器验证加载）。
 - 尚未完成：真实模组/无模组客户端的进服、握手、界面与玩法的实机联调（需要客户端环境）；因此 Paper 版的客户端侧行为以 Fabric 侧既有验证为准，后续需要补做。
 
 本地独立 Fabric 26.4 服务器（端口 25568）加上装有模组的 Fabric 客户端，以及一个仅有 Fabric API（没有 roadtoloop）的客户端：

@@ -10,11 +10,12 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 /**
- * Simple properties-backed configuration. Same keys, defaults and file location
- * ({@code config/roadtoloop.properties} under the server root) as the Fabric version.
+ * Simple properties-backed configuration for the Paper plugin. Keys and defaults match the
+ * Fabric version; files live in the plugin data folder ({@code plugins/RoadToLoop}).
  */
 public final class ModConfig {
-    private static Path path = Path.of("config", "roadtoloop.properties");
+    private static Path directory = Path.of("config");
+    private static Path path = directory.resolve("roadtoloop.properties");
     private static Properties properties = new Properties();
 
     /** Maximum probability at k = 15; actual p = min(1, k/15 * maxSpecialChance). */
@@ -58,8 +59,18 @@ public final class ModConfig {
     private ModConfig() {
     }
 
+    public static Path directory() {
+        return directory;
+    }
+
     public static Path path() {
         return path;
+    }
+
+    /** Sets the directory holding the config file and the default script files. */
+    public static void setDirectory(Path dir) {
+        directory = dir;
+        path = directory.resolve("roadtoloop.properties");
     }
 
     public static void load() {
