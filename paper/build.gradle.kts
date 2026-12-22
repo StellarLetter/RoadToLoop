@@ -73,6 +73,7 @@ val replaced = listOf(
     "me/stellarletter/enchants/expansion/ExpansionStorage.java",
     "me/stellarletter/enchants/expansion/ExpansionContainer.java",
     "me/stellarletter/enchants/shelf/SpecialShelfContainer.java",
+    "me/stellarletter/enchants/shelf/SpecialShelfMenu.java",
     "me/stellarletter/enchants/expansion/ExpansionInventory.java",
     "me/stellarletter/enchants/expansion/ExpansionInventoryHost.java",
     "me/stellarletter/enchants/table/EnchantmentTablePosAccess.java",

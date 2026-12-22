@@ -143,7 +143,12 @@ public final class PaperShelfListener implements Listener {
     }
 
     public static void openShelfMenu(ServerPlayer player, ServerLevel level, BlockPos pos) {
-        SpecialShelfContainer container = new SpecialShelfContainer(level, pos);
+        // 模组客户端通过 ShelfScreen 显示旧版单格面板（槽位 0）；无模组客户端走原版单行箱子，
+        // 有效槽位在正中间（槽位 4），其余槽位显示指向中间的紫色玻璃板提示。
+        int bookSlot = CrimsonNetworking.hasModClient(player)
+                ? SpecialShelfContainer.MOD_CLIENT_BOOK_SLOT
+                : SpecialShelfContainer.VANILLA_BOOK_SLOT;
+        SpecialShelfContainer container = new SpecialShelfContainer(level, pos, bookSlot);
         var opened = player.openMenu(new MenuProvider() {
             @Override
             public Component getDisplayName() {
