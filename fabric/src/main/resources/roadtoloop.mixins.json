@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "me.stellarletter.enchants.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "AbstractContainerMenuInvoker",
+    "AbstractContainerScreenAccessor",
+    "AbstractContainerScreenExpansionMixin",
+    "ClientBlockUpdateFilterMixin",
+    "EffectsInInventoryPotionMixin",
+    "EnchantParticleProviderMixin",
+    "EnchantmentOptionButtonMixin",
+    "EnchantmentScreenMixin",
+    "ExperienceOrbRendererMixin",
+    "InventoryMenuClientMixin",
+    "InventoryScreenExpansionMixin",
+    "LocalPlayerCostMixin",
+    "PotionContentsTooltipMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
