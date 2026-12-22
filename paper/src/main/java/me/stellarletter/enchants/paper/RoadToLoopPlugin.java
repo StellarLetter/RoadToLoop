@@ -79,7 +79,15 @@ public final class RoadToLoopPlugin extends JavaPlugin {
         logRegistryCheck();
 
         getServer().getMessenger().registerIncomingPluginChannel(this, HANDSHAKE_CHANNEL,
-                (channel, player, message) -> onHandshake(player, message));
+                (channel, player, message) -> {
+                    // Plugin-message callbacks run on the netty thread; player/menu state and
+                    // manager syncs must run on the server thread.
+                    getServer().getScheduler().runTask(this, () -> {
+                        if (isEnabled() && player.isOnline()) {
+                            onHandshake(player, message);
+                        }
+                    });
+                });
 
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 event.registrar().register("roadtoloop", new PaperCommands(this)));
