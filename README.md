@@ -97,8 +97,8 @@ Minecraft **26.4** Paper 插件（本体，源码在 `paper/`），实现[特殊
 
 ## 客户端兼容性
 
-- 本模组装于双端。原版客户端玩家可以加入并游玩；只有在客户端注册了通道时才会发送自定义 payload。
-- 客户端模组进服后会主动发送 `roadtoloop:handshake`（VarInt 协议版本，当前为 1）。Paper 插件只在收到握手后把该玩家当作模组客户端；Fabric 服务端注册该 payload 类型后忽略它，双端 Fabric 行为不变。
+- 本模组装于 Paper 服务端与可选 Fabric 客户端：原版客户端玩家可以加入并游玩；只有在客户端注册了通道时才会发送自定义 payload。
+- 客户端模组进服后会主动发送 `roadtoloop:handshake`（VarInt 协议版本，当前为 1）。Paper 插件只在收到握手后把该玩家当作模组客户端。
 - 不新增共享注册表的物品、方块、实体、药水或状态效果。特殊书是原版书，猩红经验球是原版 `ExperienceOrb`，自定义药水是原版药水物品（见上文“药水”）。
 - 仅客户端功能：猩红 HUD、物品栏界面内的扩容区域（客户端渲染 + 追加到玩家自己物品栏菜单的客户端显示槽位；服务端只为模组客户端追加匹配槽位）、特殊书模型、猩红经验球渲染器、符文红色粒子着色、自定义药水提示框效果行、带模组自备图标的药水状态 HUD/物品栏行，以及开始伪翼滑翔（原版客户端没有鞘翅时无法开始鞘翅飞行）。所有自定义药水效果本身由服务端权威判定，除伪翼滑翔外对原版客户端也有效。
 
@@ -132,8 +132,8 @@ $env:GRADLE_USER_HOME='D:\Gradle\home'
 - **模块结构**：`paper/src/main/java` 包含全部服务端源码（Paper 平台层在 `paper/` 子包，平台无关逻辑在同包的共享类）；`fabric/src/main/java` 只包含客户端包、客户端 Mixin、协议 payload 及其所需的数据类，`fabric.mod.json` 声明 `environment: "client"`。两个模块独立构建，Paper 模块已不再引用 Fabric 源码。
 - **客户端判定（握手）**：Fabric 客户端在 `ClientPlayConnectionEvents.JOIN` 主动发送 `HandshakePayload`（`roadtoloop:handshake`，VarInt 协议版本 1）。Paper 插件收到后把该玩家标记为模组客户端，再执行依赖它的入服动作（扩容栏位、状态同步、伊莱斯砧显示），并重发真实生命/饥饿值。未握手的玩家全程按原来的“仅服务端装 mod”兜底行为处理：原版界面 + 计分板/粒子/假饥饿值等。
 - **注册表**：自定义附魔 `roadtoloop:expansion` / `homing` / `rally`、伤害类型 `roadtoloop:absolute` 及其 `bypasses_*` 标签在 Paper 启动引导（`bootstrapper`）阶段通过 Registry Events API 注册，不再需要 datapack JSON；62 个酿造配方通过 `Bukkit.getPotionBrewer().addPotionMix` 注册。
-- **配置与数据**：配置文件为插件数据目录下的 `plugins/RoadToLoop/roadtoloop.properties`（键与默认值同 Fabric 版）；伤害脚本为 `plugins/RoadToLoop/roadtoloop-damage.script` 与 `plugins/RoadToLoop/roadtoloop-damage-production.script`。旧的 `config/roadtoloop*` 不会自动迁移，需手工移到 `plugins/RoadToLoop/`。玩家状态（猩红经验、代价、药水状态、扩容背包）保存在玩家 Bukkit PDC（JSON 编码，沿用原数据 record 的 CODEC）；**不迁移** Fabric attachment 旧数据。
-- **命令**：`/roadtoloop` 子命令与 Fabric 版一致；Paper 版管理员权限节点为 `roadtoloop.admin`（默认 OP，不读 OP 等级）。`debug=true` 的 `/roadtoloop debug ...` 测试命令暂未移植。
+- **配置与数据**：配置文件为插件数据目录下的 `plugins/RoadToLoop/roadtoloop.properties`；伤害脚本为 `plugins/RoadToLoop/roadtoloop-damage.script` 与 `plugins/RoadToLoop/roadtoloop-damage-production.script`。旧的 `config/roadtoloop*` 不会自动迁移，需手工移到 `plugins/RoadToLoop/`。玩家状态（猩红经验、代价、药水状态、扩容背包）保存在玩家 Bukkit PDC（JSON 编码，沿用原数据 record 的 CODEC）；**不迁移** Fabric attachment 旧数据。
+- **命令**：`/roadtoloop` 子命令语义不变；管理员权限节点为 `roadtoloop.admin`（默认 OP，不读 OP 等级）。`debug=true` 的 `/roadtoloop debug ...` 测试命令暂未移植。
 - **已知平台差异**：
   - 没有 Mixin：心灵损伤只对聊天/告示牌等事件可拦截的文本乱码，标题、副标题、动作栏、Boss 栏、已打开界面标题保持可读；伊莱斯砧的真实方块更新拦截改由客户端模组完成（0.6.1 起），Paper 插件不需要丢包；≤0.6.1 的旧客户端在 Paper 上仍可能有极短一帧闪回岩浆块。
   - 扩容栏位通过 NMS 重建玩家 `InventoryMenu`（替换为带 9 个额外槽位的子类并整包同步）实现，需要模组客户端；无模组客户端仍走 `/roadtoloop backpack` 箱子兜底。
