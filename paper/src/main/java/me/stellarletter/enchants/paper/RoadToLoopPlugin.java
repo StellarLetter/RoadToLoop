@@ -26,7 +26,6 @@ import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.nio.file.Path;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -57,6 +56,7 @@ public final class RoadToLoopPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         instance = this;
+        ModConfig.setDirectory(getDataFolder().toPath());
         ModConfig.load();
         configureDamageScript();
         EilesAnvilStructure.refresh();
@@ -134,7 +134,7 @@ public final class RoadToLoopPlugin extends JavaPlugin {
 
     public void configureDamageScript() {
         DamageScriptManager.get().configure(
-                Path.of("config"),
+                ModConfig.directory(),
                 ModConfig.damageScriptEnabled,
                 ModConfig.damageScriptFile,
                 ModConfig.damageProductionScriptEnabled,
