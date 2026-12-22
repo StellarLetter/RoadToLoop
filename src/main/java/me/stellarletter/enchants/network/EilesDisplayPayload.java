@@ -54,6 +54,18 @@ public record EilesDisplayPayload(List<Entry> entries) implements CustomPacketPa
         PayloadTypeRegistry.clientboundPlay().register(TYPE, STREAM_CODEC);
     }
 
+    /** Whether the client registered this payload channel (Fabric server-side check). */
+    public static boolean canSend(net.minecraft.server.level.ServerPlayer player) {
+        return net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(player, TYPE);
+    }
+
+    public static void send(net.minecraft.server.level.ServerPlayer player, java.util.List<Entry> entries) {
+        if (canSend(player)) {
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(
+                    player, new EilesDisplayPayload(java.util.List.copyOf(entries)));
+        }
+    }
+
     @Override
     public Type<? extends CustomPacketPayload> type() {
         return TYPE;
