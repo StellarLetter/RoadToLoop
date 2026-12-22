@@ -8,23 +8,23 @@
 
 | 项 | 值 |
 |---|---|
-| 仓库根 | `mods/SpecialEnchant`（独立 git 仓库，非 SMP 子模块），包名 `me.stellarletter.enchants`，mod id `roadtoloop` |
-| 平台 | Minecraft 26.4 / Fabric Loader 0.20.1 / Fabric API 0.169.4+26.4 / Loom 1.19-SNAPSHOT / Java 25 |
+| 仓库根 | `plugins/RoadToLoop`（独立 git 仓库，非 SMP 子模块），包名 `me.stellarletter.enchants`，mod id `roadtoloop` |
+| 平台 | Minecraft 26.4 / Paper 插件（`paper/`，Paper API 26.4 / paperweight userdev / Java 25）；`fabric/` 是可选 Fabric 客户端（Fabric Loader 0.20.1 / Fabric API 0.169.4+26.4 / Loom 1.19-SNAPSHOT，仅客户端逻辑） |
 | 本机工具链 | `JAVA_HOME=D:\Java\jdk-25.0.4.1+1`，`GRADLE_USER_HOME=D:\Gradle\home` |
-| 本地测试服 | `server/26.4-fabric-localtest`（其 `mods/` 下放 `roadtoloop-0.6.1.jar`） |
+| 本地测试服 | Paper：`server/26.4-paper-migrate-test`（手工放插件到 `plugins/`）；旧 Fabric 测试服已封存 |
 | Paper 插件 | `paper/` 独立 Gradle 子工程（Paper API 26.4 / paperweight userdev / Java 25），构建 `.\gradlew.bat -p paper build`，产物 `paper/build/libs/RoadToLoop-Paper-0.6.1.jar` |
 | 云端 | 本项目**不部署云端** |
 
-主要代码分布（`src/main/java/me/stellarletter/enchants/`）：
+主要代码分布（服务端：`paper/src/main/java/me/stellarletter/enchants/`；可选客户端：`fabric/src/main/java/me/stellarletter/enchants/client/`、客户端 Mixin 与 `network/`）：
 
 - `xp/` 猩红经验数据、掉落/吸收、记分板回退；`table/` 特殊报价生成与门槛判定；
 - `shelf/` 特殊书架；`enchant/` 自定义附魔（expansion / homing / rally）；
 - `anvil/` 伊莱斯砧多方块、物品、显示方块与结构同步；显示方块 `roadtoloop:eiles_anvil` **只在客户端注册**（服务端用 `EilesDisplayPayload` 发送假显示状态，保证无 mod/Fabric API 客户端 registry sync 不被踢）；`cost/` 永久代价、物品烙印/灼热、文字乱码；
 - `damage/` 自定义伤害脚本（Python 风格精简语言、原始实体/装备快照、默认脚本显式重写原版 26.4 公式、默认脚本生成与热重载），分伤害产生（`DamageProduction`，攻击公式与 `hurtServer` 入口兜底）与伤害结算（`DamageScriptSettlement`，`actuallyHurt`）两个脚本阶段；`mixin/` 的 `LivingEntityDamageScriptMixin` 与 `PlayerDamageScriptMixin` 覆盖结算入口（玩家的 `actuallyHurt` 是不调用 super 的重写，单独注入）与 `hurtServer` 兜底，`MobDamageScriptMixin`、`AbstractArrowMixin`、`ThrownTridentDamageScriptMixin` 接管攻击公式的伤害产出；
 - `compat/` 可选的 Simple Voice Chat 服务端集成；`client/` 猩红 HUD、附魔台显示、书架界面、客户端代价状态；`mixin/` 原版注入点；`network/` 仅在客户端注册通道后发送的 payload；
-- Simple Voice Chat 仅以 `compileOnly` 引用本地 `mods/voicechat-fabric-2.6.28+26.4.jar`，不会打进本 mod；服务端没有 voicechat 时 `voicechat` 入口不会加载。
-- 资源：`src/main/resources/assets/roadtoloop/`、`data/roadtoloop/`。
-- `paper/`：Paper 26.4 服务端移植（独立 Gradle 子工程，`-p paper` 构建）。`paper/src/main/java/me/stellarletter/enchants/paper/` 为平台层（入口、Paper 事件监听、配置、PDC 玩家数据、插件消息、命令）；其余平台无关的服务端源码通过 `sourceSets` 复用 `src/main/java`，Fabric 的 `mixin/`、`client/` 及 Fabric 专属入口/网络/事件类不进入 Paper 构建；同名类（如 `config/ModConfig`、`network/*`、`xp/CrimsonXpManager`、`anvil/EilesAnvilMenu`）在 `paper/src` 中提供 Paper 实现。客户端模组进服发送 `roadtoloop:handshake`，Paper 插件收到后才把玩家当作模组客户端并执行依赖模组的入服动作（扩容栏位、状态同步、伊莱斯砧显示）。
+- Simple Voice Chat 集成只在 Paper 插件端（`compat/VoiceChatIntegration.java`），不会打进客户端；客户端不再引用 voicechat mod。
+- 资源：客户端资源在 `fabric/src/main/resources/assets/roadtoloop/`；服务端数据在 `paper/src/main/resources/data/roadtoloop/` 与 `paper/src/main/resources/roadtoloop/`（默认伤害脚本）。
+- `paper/`：Paper 26.4 插件本体（独立 Gradle 子工程，`-p paper` 构建），已包含全部服务端源码；`paper/src/main/java/me/stellarletter/enchants/paper/` 为平台层（入口、Paper 事件监听、配置、PDC 玩家数据、插件消息、命令）。`fabric/` 只保留客户端模组：客户端包、客户端 Mixin、`network/` payload 与客户端所需的数据类，`fabric.mod.json` 为 `environment: "client"`。客户端模组进服发送 `roadtoloop:handshake`，Paper 插件收到后才把玩家当作模组客户端并执行依赖模组的入服动作（扩容栏位、状态同步、伊莱斯砧显示）。
 
 ## 1. 修改流程：先给方案，再 fork，完成后合并
 
@@ -45,7 +45,7 @@
 ### 1.2 开始
 
 ```powershell
-cd D:\COSMOS\SMP\mods\SpecialEnchant
+cd D:\COSMOS\SMP\plugins\RoadToLoop
 git status --short                      # 主工作区有他人未提交改动时不要去动它
 git worktree add ..\..\.worktrees\roadtoloop\<task-slug> -b agent/<task-slug> master
 ```
@@ -69,10 +69,11 @@ git worktree add ..\..\.worktrees\roadtoloop\<task-slug> -b agent/<task-slug> ma
 # 1. 在 worktree 里：rebase 到最新 master，重新构建通过
 cd D:\COSMOS\SMP\.worktrees\roadtoloop\<task-slug>
 git rebase master
-.\gradlew.bat build
+.\gradlew.bat -p paper build
+.\gradlew.bat -p fabric build
 
 # 2. 在主工作区：确认干净后合并（--no-ff 保留任务边界）
-cd D:\COSMOS\SMP\mods\SpecialEnchant
+cd D:\COSMOS\SMP\plugins\RoadToLoop
 git status --short          # 必须干净；不干净就停下告诉用户，不要 stash 或提交他人的改动
 git merge --no-ff agent/<task-slug> -m "merge: <task 摘要>"
 
@@ -83,9 +84,7 @@ git branch -d agent/<task-slug>
 
 - 冲突只处理你自己改过的文件/区域；冲突出现在其它模块（或你看不懂的他人改动）时停止，报告用户，不要猜测性覆盖。
 - 任务未完成或被放弃：保留分支与 worktree，不合并，向用户说明。
-- 合并后在主工作区构建（见 §5），需要本地测试服时再从主工作区部署 `.\gradlew.bat deployToTestServer`。
-- ⚠️ `deployToTestServer` 的目标路径是相对**工程目录**的 `../../server/...`；在 `.worktrees/` 里运行会写到
-  `D:\COSMOS\SMP\.worktrees\server\...`（错误位置）。**只能在主工作区、合并之后部署。**
+- 合并后在主工作区构建（见 §5）。Paper 插件没有自动部署任务，需要本地测试时把 `paper/build/libs/RoadToLoop-Paper-*.jar` 手工放进 Paper 测试服的 `plugins/`；客户端 jar 放进玩家客户端的 `mods/`。
 
 ### 1.5 并行协作
 
@@ -153,21 +152,21 @@ git branch -d agent/<task-slug>
 ```powershell
 $env:JAVA_HOME='D:\Java\jdk-25.0.4.1+1'
 $env:GRADLE_USER_HOME='D:\Gradle\home'
-.\gradlew.bat build                # 编译 + 测试；jar 输出 build/libs/roadtoloop-0.6.1.jar
-.\gradlew.bat deployToTestServer   # 仅从主工作区、已合并的 master 执行
+.\gradlew.bat -p paper build       # 插件本体；paper/build/libs/RoadToLoop-Paper-0.6.1.jar
+.\gradlew.bat -p fabric build      # 可选客户端；fabric/build/libs/roadtoloop-0.6.1.jar
 ```
 
-- 改代码必须 `build` 通过；新增逻辑尽量补单元测试（JUnit 5 已配置，`src/test/java`）。Paper 侧另外跑 `.\gradlew.bat -p paper build`（含单测；共享测试从仓库根目录工作目录运行）。Paper 版不提供本地测试服部署任务；测试时把 jar 放进独立的 Paper 26.4 测试服（如 `server/26.4-paper-migrate-test`，不要动其他会话的服务器）。
+- 改代码必须两个 `build` 都通过；新增逻辑尽量补单元测试（Paper 测试在 `paper/src/test/java`，客户端测试在 `fabric/src/test/java`）。Paper 版不提供自动部署任务；测试时把 jar 放进独立的 Paper 26.4 测试服（如 `server/26.4-paper-migrate-test`，不要动其他会话的服务器）。
 - **改 UI 必须实机验证**：mod 客户端与仅 Fabric API 的客户端各看一次，并与原版同场景对比；附魔台等需覆盖
   “猩红足够 / 不足 / 无 mod”三种状态。把结论写进 README。
-- 本地测试服 `server/26.4-fabric-localtest`；不碰云端。
+- Paper 测试服 `server/26.4-paper-migrate-test`；旧 Fabric 测试服已封存；不碰云端。
 - 重启/停止服务器（含本地测试服）前先确认没有其它会话在用。
 
 ## 6. 收尾清单
 
 - [ ] 动手前已向用户给出方案与修改范围并获确认（或用户明确免除确认），且只改了范围内文件
 - [ ] 改动在独立 worktree/分支完成，commit 只含自己的文件
-- [ ] `./gradlew.bat build` 通过；UI 改动有实机截图/验证
+- [ ] `./gradlew.bat -p paper build` 与 `./gradlew.bat -p fabric build` 通过；UI 改动有实机截图/验证
 - [ ] README（及配置/命令/语言文件）已同步
 - [ ] 已 rebase 最新 master 并 `--no-ff` 合并，worktree 与分支已清理
 - [ ] 仅在需要时从主工作区部署本地测试服；未触碰云端
