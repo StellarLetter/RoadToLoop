@@ -6,6 +6,7 @@ import me.stellarletter.enchants.cost.CostKind;
 import me.stellarletter.enchants.network.CostStatusPayload;
 import me.stellarletter.enchants.network.CrimsonSyncPayload;
 import me.stellarletter.enchants.network.EilesDisplayPayload;
+import me.stellarletter.enchants.network.HandshakePayload;
 import me.stellarletter.enchants.network.PotionStatusPayload;
 import me.stellarletter.enchants.network.ShelfUiPayload;
 import me.stellarletter.enchants.network.SpecialShelvesPayload;
@@ -97,5 +98,10 @@ public final class RoadToLoopClient implements ClientModInitializer {
         // The expansion backpack is shown inside the vanilla inventory screen (the slots are
         // appended to the player's own InventoryMenu), so no key binding is needed any more.
         // Keep /roadtoloop backpack as the chest-shaped fallback for clients without the mod.
+
+        // Tell a Paper plugin server that this client has roadtoloop. Fabric servers register the
+        // payload type but ignore it, so the original two-sided mod behaviour is unchanged.
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
+                ClientPlayNetworking.send(new HandshakePayload(HandshakePayload.PROTOCOL_VERSION)));
     }
 }
