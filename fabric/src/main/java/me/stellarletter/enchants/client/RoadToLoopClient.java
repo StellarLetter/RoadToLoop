@@ -16,12 +16,16 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudStatusBarHeightRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.ChestMenu;
 
 public final class RoadToLoopClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        // 自建的 C2S 载荷必须注册后才能发出；否则 JOIN 时发送的握手会失败，服务端一直把
+        // 模组客户端当作无模组客户端，计分板等回退显示就会残留。
+        PayloadTypeRegistry.serverboundPlay().register(HandshakePayload.TYPE, HandshakePayload.STREAM_CODEC);
         // 显示方块只在客户端注册；服务端版本不含这个方块，故不会出现在 registry sync 里。
         EilesAnvilBlocks.init();
         ClientPlayNetworking.registerGlobalReceiver(EilesDisplayPayload.TYPE, (payload, context) ->
