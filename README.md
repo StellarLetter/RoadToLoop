@@ -64,7 +64,7 @@ Minecraft **26.4** Paper 插件（本体，源码在 `paper/`），实现[特殊
   - **失忆**：标记为玩家角色扮演；状态标记仅作为标记。
   - **失语**：若安装了 Simple Voice Chat，玩家的麦克风数据包会被取消（其他人听不到）；打字/聊天仍正常。
   - **心灵损伤**：若安装了 Simple Voice Chat，玩家的麦克风数据包以及**发给**他们的所有语音数据包都会被取消。服务端会把发给他们的文本（聊天/系统消息、标题、副标题、动作栏、已打开界面的标题、伪装聊天）替换为原版 `§k` 乱码，并且他们自己发送的聊天消息与告示牌编辑会在广播/保存前转换为乱码文本。部分客户端界面（物品名称、Boss 栏、记分板/队伍文本、实体名牌）尚未乱码 —— 见已知限制。
-  - Simple Voice Chat 是**可选**依赖：构建时以 `compileOnly` 引用其 API，并声明 `voicechat` 入口与 `suggests`；若没有语音模组，插件入口根本不会加载。
+  - Simple Voice Chat 是**可选**依赖：构建时以 `compileOnly` 引用其 API，并声明 `voicechat` 入口与 `suggests`；若没有语音模组，插件入口根本不会加载。Paper 版在 `paper-plugin.yml` 中把 `voicechat` 声明为 `dependencies.server` 的 `required: false` + `join-classpath: true`（`load: AFTER`），这样 Paper 插件类加载器能看到 voicechat API，而 voicechat 缺席时插件仍照常加载。
 - **自定义伤害结算脚本**
   - 仅服务端。在 `LivingEntity#actuallyHurt`（以及单独重写、不调用 super 的 `Player#actuallyHurt`）开始时——在盔甲、抗性、附魔保护、伤害吸收和扣血之前——由脚本计算 `final_damage`（生命伤害）和 `absorbed_damage`（伤害吸收护盾伤害）。外层 `hurtServer` 检查（无敌、死亡、抗火、盾牌格挡、受伤冷却、冰冻倍率、头盔处理等）与伤害后行为（击退、音效、死亡/不死图腾、事件）保持原版。若脚本被禁用、未加载或执行失败，则使用原版结算（热重载失败会保留上一个有效脚本）。
   - 语言是一个小型 Python 风格子集：注释（`#`）、赋值与 `+=`/`-=`/`*=`/`/=`/`%=`、`+ - * / // % **`、比较、`and`/`or`/`not`、`in`/`not in`、`a if c else b`、`if`/`elif`/`else`、`for`、`while`、`break`/`continue`/`pass`、列表、字典、缩进块与函数调用。没有 `def`、`class`、`import`、lambda、文件/网络访问或任意 Java 访问。单次结算最多执行 100000 条语句，对循环有界并防止挂起。
