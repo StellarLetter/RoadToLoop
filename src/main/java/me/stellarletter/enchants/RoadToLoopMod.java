@@ -16,6 +16,7 @@ import me.stellarletter.enchants.expansion.ExpansionStorage;
 import me.stellarletter.enchants.network.CostNetworking;
 import me.stellarletter.enchants.network.CrimsonNetworking;
 import me.stellarletter.enchants.network.EilesDisplayPayload;
+import me.stellarletter.enchants.network.HandshakePayload;
 import me.stellarletter.enchants.network.PotionNetworking;
 import me.stellarletter.enchants.potion.PotionAttachments;
 import me.stellarletter.enchants.potion.PotionScoreboard;
@@ -29,7 +30,9 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,6 +42,11 @@ public final class RoadToLoopMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        // The client mod's handshake payload is only consumed by the Paper plugin; a Fabric
+        // server registers the type so it is decoded and ignored, keeping two-sided behaviour.
+        PayloadTypeRegistry.serverboundPlay().register(HandshakePayload.TYPE, HandshakePayload.STREAM_CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(HandshakePayload.TYPE, (payload, context) -> {
+        });
         ModConfig.load();
         configureDamageScript();
         EilesAnvilStructure.refresh();

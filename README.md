@@ -98,6 +98,7 @@ Minecraft **26.4** Fabric 模组，实现[特殊附魔与经验体系实现计�
 ## 客户端兼容性
 
 - 本模组装于双端。原版客户端玩家可以加入并游玩；只有在客户端注册了通道时才会发送自定义 payload。
+- 客户端模组进服后会主动发送 `roadtoloop:handshake`（VarInt 协议版本，当前为 1）。Paper 插件只在收到握手后把该玩家当作模组客户端；Fabric 服务端注册该 payload 类型后忽略它，双端 Fabric 行为不变。
 - 不新增共享注册表的物品、方块、实体、药水或状态效果。特殊书是原版书，猩红经验球是原版 `ExperienceOrb`，自定义药水是原版药水物品（见上文“药水”）。
 - 仅客户端功能：猩红 HUD、物品栏界面内的扩容区域（客户端渲染 + 追加到玩家自己物品栏菜单的客户端显示槽位；服务端只为模组客户端追加匹配槽位）、特殊书模型、猩红经验球渲染器、符文红色粒子着色、自定义药水提示框效果行、带模组自备图标的药水状态 HUD/物品栏行，以及开始伪翼滑翔（原版客户端没有鞘翅时无法开始鞘翅飞行）。所有自定义药水效果本身由服务端权威判定，除伪翼滑翔外对原版客户端也有效。
 
@@ -115,7 +116,7 @@ $env:GRADLE_USER_HOME='D:\Gradle\home'
 .\gradlew.bat build
 ```
 
-Jar：`build/libs/roadtoloop-0.5.0.jar`。
+Jar：`build/libs/roadtoloop-0.6.0.jar`。
 
 显式部署任务（`build` 不会自动运行）：
 
@@ -124,6 +125,29 @@ Jar：`build/libs/roadtoloop-0.5.0.jar`。
 ```
 
 该任务把 jar 复制到 `server/26.4-fabric-localtest/mods`。本项目不向云端服务器部署任何东西。
+
+## Paper 26.4 插件
+
+服务端逻辑已移植为 `paper/` 独立 Gradle 子工程（Paper API `26.4.build.71-alpha` / paperweight userdev，Java 25）；Fabric 端保留客户端功能（HUD、界面、模型、粒子等），客户端与服务端之间沿用原有的 `roadtoloop:*` payload 通道。
+
+```powershell
+$env:JAVA_HOME='D:\Java\jdk-25.0.4.1+1'
+$env:GRADLE_USER_HOME='D:\Gradle\home'
+.\gradlew.bat -p paper build
+# 产物：paper/build/libs/RoadToLoop-Paper-0.6.0.jar
+```
+
+- **模块结构**：`paper/src/main/java` 只放 Paper 平台层（入口、事件监听、配置、PDC 数据存储、插件消息、Paper 版管理器/菜单）；其余与平台无关的服务端源码通过 Gradle `sourceSets` 复用 `src/main/java`，不复制一份。Fabric 的 mixin 包、客户端包和 Fabric 专属入口/网络/事件类不进入 Paper 构建。
+- **客户端判定（握手）**：Fabric 客户端在 `ClientPlayConnectionEvents.JOIN` 主动发送 `HandshakePayload`（`roadtoloop:handshake`，VarInt 协议版本 1）。Paper 插件收到后把该玩家标记为模组客户端，再执行依赖它的入服动作（扩容栏位、状态同步、伊莱斯砧显示），并重发真实生命/饥饿值。未握手的玩家全程按原来的“仅服务端装 mod”兜底行为处理：原版界面 + 计分板/粒子/假饥饿值等。
+- **注册表**：自定义附魔 `roadtoloop:expansion` / `homing` / `rally`、伤害类型 `roadtoloop:absolute` 及其 `bypasses_*` 标签在 Paper 启动引导（`bootstrapper`）阶段通过 Registry Events API 注册，不再需要 datapack JSON；62 个酿造配方通过 `Bukkit.getPotionBrewer().addPotionMix` 注册。
+- **配置与数据**：配置文件仍为服务器根下的 `config/roadtoloop.properties`（键与默认值同 Fabric 版）；伤害脚本仍为 `config/roadtoloop-damage.script` 与 `config/roadtoloop-damage-production.script`。玩家状态（猩红经验、代价、药水状态、扩容背包）保存在玩家 Bukkit PDC（JSON 编码，沿用原数据 record 的 CODEC）；**不迁移** Fabric attachment 旧数据。
+- **命令**：`/roadtoloop` 子命令与 Fabric 版一致；Paper 版管理员权限节点为 `roadtoloop.admin`（默认 OP，不读 OP 等级）。`debug=true` 的 `/roadtoloop debug ...` 测试命令暂未移植。
+- **已知平台差异**：
+  - 没有 Mixin：心灵损伤只对聊天/告示牌等事件可拦截的文本乱码，标题、副标题、动作栏、Boss 栏、已打开界面标题保持可读；伊莱斯砧“丢弃给显示玩家的真实方块更新包”改为 payload 重发 + 每 20 tick 同步兜底（交互后可能有极短一帧闪回岩浆块）。
+  - 扩容栏位通过 NMS 重建玩家 `InventoryMenu`（替换为带 9 个额外槽位的子类并整包同步）实现，需要模组客户端；无模组客户端仍走 `/roadtoloop backpack` 箱子兜底。
+  - 沉重对无模组客户端的饥饿值遮盖改为每个 tick 重发被压到 6 的生命包，不再拦截原版发出的每个生命包。
+  - 危险/和平药水的生成影响、心灵损伤语音过滤依赖 Paper 事件/Simple Voice Chat Bukkit 插件；语音集成仅在检测到 `voicechat` 插件时加载。
+  - 未在 Fabric 与 Paper 间迁移旧玩家数据；纸面版本为 0.6.0。
 
 ## 配置
 
@@ -171,6 +195,12 @@ Jar：`build/libs/roadtoloop-0.5.0.jar`。
 - `debug=true` 时，仅 OP 可用的 `/roadtoloop debug ...` 命令：`putbook`、`scan`、`openenchant`、`openshelf`、`setitem`、`click`、`state`、`dropcrimson`、`expset`、`expinfo`。
 
 ## 本次会话中的验证结果
+
+Paper 移植（0.6.0）：
+
+- Fabric：`./gradlew build` 通过，全部测试通过。
+- Paper：`./gradlew -p paper build` 通过；在独立的 Paper 26.4-71 服务器（端口 25580，`server/26.4-paper-migrate-test` 的空白副本）上启动，插件正常加载，`roadtoloop:expansion`/`homing`/`rally` 与 `roadtoloop:absolute` 注册成功（启动日志校验可附魔胸甲/弓/盾牌），伤害脚本默认文件生成并加载；RCON 执行 `/roadtoloop reload`、`/roadtoloop damage status` 正常返回。
+- 尚未完成：真实模组/无模组客户端的进服、握手、界面与玩法的实机联调（需要客户端环境）；因此 Paper 版的客户端侧行为以 Fabric 侧既有验证为准，后续需要补做。
 
 本地独立 Fabric 26.4 服务器（端口 25568）加上装有模组的 Fabric 客户端，以及一个仅有 Fabric API（没有 roadtoloop）的客户端：
 

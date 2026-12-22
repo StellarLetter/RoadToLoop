@@ -1,7 +1,6 @@
 package me.stellarletter.enchants.anvil;
 
 import me.stellarletter.enchants.network.EilesDisplayPayload;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.resources.ResourceKey;
@@ -117,7 +116,7 @@ public final class EilesAnvilManager {
             validate(level);
         }
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (!ServerPlayNetworking.canSend(player, EilesDisplayPayload.TYPE)) {
+            if (!EilesDisplayPayload.canSend(player)) {
                 SYNC_STATES.remove(player.getUUID());
                 continue;
             }
@@ -196,7 +195,7 @@ public final class EilesAnvilManager {
             for (Map.Entry<BlockPos, Integer> entry : desired.entrySet()) {
                 entries.add(new EilesDisplayPayload.Entry(entry.getKey(), entry.getValue()));
             }
-            ServerPlayNetworking.send(player, new EilesDisplayPayload(List.copyOf(entries)));
+            EilesDisplayPayload.send(player, entries);
         }
     }
 }
