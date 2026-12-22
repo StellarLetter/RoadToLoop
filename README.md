@@ -1,6 +1,6 @@
 # 朔望之路 (`roadtoloop`)
 
-Minecraft **26.4** Fabric 模组，实现[特殊附魔与经验体系实现计划.md](../../docs/特殊附魔与经验体系实现计划.md)中描述的特殊附魔 / 猩红经验体系设计。
+Minecraft **26.4** Paper 插件（本体，源码在 `paper/`），实现[特殊附魔与经验体系实现计划.md](../../docs/特殊附魔与经验体系实现计划.md)中描述的特殊附魔 / 猩红经验体系设计；`fabric/` 是可选客户端模组（HUD、界面、模型、粒子），不装仍可进服。
 
 ## 功能
 
@@ -113,22 +113,14 @@ Minecraft **26.4** Fabric 模组，实现[特殊附魔与经验体系实现计�
 ```powershell
 $env:JAVA_HOME='D:\Java\jdk-25.0.4.1+1'
 $env:GRADLE_USER_HOME='D:\Gradle\home'
-.\gradlew.bat build
+.\gradlew.bat -p fabric build
 ```
 
-Jar：`build/libs/roadtoloop-0.6.1.jar`。
-
-显式部署任务（`build` 不会自动运行）：
-
-```powershell
-.\gradlew.bat deployToTestServer
-```
-
-该任务把 jar 复制到 `server/26.4-fabric-localtest/mods`。本项目不向云端服务器部署任何东西。
+Jar：`fabric/build/libs/roadtoloop-0.6.1.jar`（可选客户端，放进玩家客户端 `mods/`）。客户端仅含客户端逻辑与协议/数据类，不再提供服务端 Mixin 或服务端入口；没有自动部署任务。
 
 ## Paper 26.4 插件
 
-服务端逻辑已移植为 `paper/` 独立 Gradle 子工程（Paper API `26.4.build.71-alpha` / paperweight userdev，Java 25）；Fabric 端保留客户端功能（HUD、界面、模型、粒子等），客户端与服务端之间沿用原有的 `roadtoloop:*` payload 通道。
+服务端逻辑在 `paper/` 独立 Gradle 子工程（Paper API `26.4.build.71-alpha` / paperweight userdev，Java 25），是插件本体；`fabric/` 只保留客户端功能（HUD、界面、模型、粒子等），客户端与服务端之间沿用原有的 `roadtoloop:*` payload 通道。
 
 ```powershell
 $env:JAVA_HOME='D:\Java\jdk-25.0.4.1+1'
@@ -137,7 +129,7 @@ $env:GRADLE_USER_HOME='D:\Gradle\home'
 # 产物：paper/build/libs/RoadToLoop-Paper-0.6.1.jar
 ```
 
-- **模块结构**：`paper/src/main/java` 只放 Paper 平台层（入口、事件监听、配置、PDC 数据存储、插件消息、Paper 版管理器/菜单）；其余与平台无关的服务端源码通过 Gradle `sourceSets` 复用 `src/main/java`，不复制一份。Fabric 的 mixin 包、客户端包和 Fabric 专属入口/网络/事件类不进入 Paper 构建。
+- **模块结构**：`paper/src/main/java` 包含全部服务端源码（Paper 平台层在 `paper/` 子包，平台无关逻辑在同包的共享类）；`fabric/src/main/java` 只包含客户端包、客户端 Mixin、协议 payload 及其所需的数据类，`fabric.mod.json` 声明 `environment: "client"`。两个模块独立构建，Paper 模块已不再引用 Fabric 源码。
 - **客户端判定（握手）**：Fabric 客户端在 `ClientPlayConnectionEvents.JOIN` 主动发送 `HandshakePayload`（`roadtoloop:handshake`，VarInt 协议版本 1）。Paper 插件收到后把该玩家标记为模组客户端，再执行依赖它的入服动作（扩容栏位、状态同步、伊莱斯砧显示），并重发真实生命/饥饿值。未握手的玩家全程按原来的“仅服务端装 mod”兜底行为处理：原版界面 + 计分板/粒子/假饥饿值等。
 - **注册表**：自定义附魔 `roadtoloop:expansion` / `homing` / `rally`、伤害类型 `roadtoloop:absolute` 及其 `bypasses_*` 标签在 Paper 启动引导（`bootstrapper`）阶段通过 Registry Events API 注册，不再需要 datapack JSON；62 个酿造配方通过 `Bukkit.getPotionBrewer().addPotionMix` 注册。
 - **配置与数据**：配置文件为插件数据目录下的 `plugins/RoadToLoop/roadtoloop.properties`（键与默认值同 Fabric 版）；伤害脚本为 `plugins/RoadToLoop/roadtoloop-damage.script` 与 `plugins/RoadToLoop/roadtoloop-damage-production.script`。旧的 `config/roadtoloop*` 不会自动迁移，需手工移到 `plugins/RoadToLoop/`。玩家状态（猩红经验、代价、药水状态、扩容背包）保存在玩家 Bukkit PDC（JSON 编码，沿用原数据 record 的 CODEC）；**不迁移** Fabric attachment 旧数据。
