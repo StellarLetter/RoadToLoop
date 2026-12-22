@@ -1,0 +1,7 @@
+name: RoadToLoop
+version: '${version}'
+main: me.stellarletter.enchants.paper.RoadToLoopPlugin
+bootstrapper: me.stellarletter.enchants.paper.RoadToLoopBootstrap
+api-version: '26.4'
+description: Special enchantments, Eiles anvil, custom potions, crimson experience, permanent costs and damage scripts for Paper 26.4.
+authors: [cosmos]
