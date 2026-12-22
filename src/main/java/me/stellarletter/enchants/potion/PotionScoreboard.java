@@ -18,7 +18,7 @@ import java.util.UUID;
 
 /**
  * 没装模组的客户端：自定义药水状态显示在计分板侧栏（与猩红经验共用同一个目标）。
- * 每条线是“玩家名 效果名 剩余时间”，分数 = 剩余秒数。装了模组的客户端不显示（走 HUD）。
+ * 每条线是“效果名 剩余时间”，分数 = 剩余秒数；同侧栏的猩红行显示为“猩红经验等级”。装了模组的客户端不显示（走 HUD）。
  */
 public final class PotionScoreboard {
     private static final List<PotionKind> SHOWN = List.of(
@@ -60,7 +60,6 @@ public final class PotionScoreboard {
         }
         objective = CrimsonScoreboard.ensureObjective(scoreboard);
         PotionStatusData data = PotionStatusManager.get(player);
-        String playerName = player.getScoreboardName();
         List<String> labels = new ArrayList<>();
         for (PotionKind kind : SHOWN) {
             int ticks = data.remaining(kind);
@@ -68,13 +67,13 @@ public final class PotionScoreboard {
                 continue;
             }
             int seconds = Math.max(1, (ticks + 19) / 20);
-            String label = playerName + " " + kind.zhName() + " " + formatSeconds(seconds);
+            String label = kind.zhName() + " " + formatSeconds(seconds);
             scoreboard.getOrCreatePlayerScore(ScoreHolder.forNameOnly(label), objective).set(seconds);
             labels.add(label);
         }
         // 沉重：下发给无 mod 客户端的饱食度被人为压低，这里显示服务器真实饱食度。
         if (CostStatusManager.has(player, CostKind.HEAVINESS)) {
-            String label = playerName + " 饱食度";
+            String label = "饱食度";
             scoreboard.getOrCreatePlayerScore(ScoreHolder.forNameOnly(label), objective)
                     .set(player.getFoodData().getFoodLevel());
             labels.add(label);
