@@ -11,8 +11,8 @@
 | 仓库根 | `mods/SpecialEnchant`（独立 git 仓库，非 SMP 子模块），包名 `me.stellarletter.enchants`，mod id `roadtoloop` |
 | 平台 | Minecraft 26.4 / Fabric Loader 0.20.1 / Fabric API 0.169.4+26.4 / Loom 1.19-SNAPSHOT / Java 25 |
 | 本机工具链 | `JAVA_HOME=D:\Java\jdk-25.0.4.1+1`，`GRADLE_USER_HOME=D:\Gradle\home` |
-| 本地测试服 | `server/26.4-fabric-localtest`（其 `mods/` 下放 `roadtoloop-0.6.0.jar`） |
-| Paper 插件 | `paper/` 独立 Gradle 子工程（Paper API 26.4 / paperweight userdev / Java 25），构建 `.\gradlew.bat -p paper build`，产物 `paper/build/libs/RoadToLoop-Paper-0.6.0.jar` |
+| 本地测试服 | `server/26.4-fabric-localtest`（其 `mods/` 下放 `roadtoloop-0.6.1.jar`） |
+| Paper 插件 | `paper/` 独立 Gradle 子工程（Paper API 26.4 / paperweight userdev / Java 25），构建 `.\gradlew.bat -p paper build`，产物 `paper/build/libs/RoadToLoop-Paper-0.6.1.jar` |
 | 云端 | 本项目**不部署云端** |
 
 主要代码分布（`src/main/java/me/stellarletter/enchants/`）：
@@ -153,7 +153,7 @@ git branch -d agent/<task-slug>
 ```powershell
 $env:JAVA_HOME='D:\Java\jdk-25.0.4.1+1'
 $env:GRADLE_USER_HOME='D:\Gradle\home'
-.\gradlew.bat build                # 编译 + 测试；jar 输出 build/libs/roadtoloop-0.6.0.jar
+.\gradlew.bat build                # 编译 + 测试；jar 输出 build/libs/roadtoloop-0.6.1.jar
 .\gradlew.bat deployToTestServer   # 仅从主工作区、已合并的 master 执行
 ```
 
