@@ -192,7 +192,8 @@ Paper 移植（0.6.1）：
 
 - Fabric：`./gradlew build` 通过，全部测试通过。
 - Paper：`./gradlew -p paper build` 通过；在独立的 Paper 26.4-71 服务器（端口 25580，`server/26.4-paper-migrate-test` 的空白副本）上启动，插件正常加载，`roadtoloop:expansion`/`homing`/`rally` 与 `roadtoloop:absolute` 注册成功（启动日志校验可附魔胸甲/弓/盾牌），伤害脚本默认文件生成并加载；RCON 执行 `/roadtoloop reload`、`/roadtoloop damage status` 正常返回。配置文件、伤害脚本已改为插件数据目录 `plugins/RoadToLoop/` 下，`./gradlew -p paper build` 通过；测试服原有 `config/roadtoloop*` 已移到 `plugins/RoadToLoop/`，重启 0.6.1 后日志确认两个伤害脚本从 `plugins/RoadToLoop/` 加载，`config/` 下不再生成 roadtoloop 文件。
-- 尚未完成：真实模组/无模组客户端的进服、握手、界面与玩法的实机联调（需要客户端环境）；因此 Paper 版的客户端侧行为以 Fabric 侧既有验证为准，后续需要补做。
+- 模组客户端（真实 Fabric 客户端 + Paper 26.4-71，2026-12-23）：补齐客户端 `roadtoloop:handshake` 的 C2S 载荷注册后，进服握手被正确识别；无模组侧栏的 `rtl_crimson` 队伍成员与分数行会被移除（模组客户端不再残留“朔望之路”标题；`getPlayersTeam` 查询修复）；死亡掉落的猩红经验球可拾取并增加猩红经验，且不与普通经验球合并。`RoadToLoop-Paper-0.6.1.jar` 与 `roadtoloop-0.6.1.jar` 的构建及测试均通过。
+- 尚未完成：无模组客户端完整的界面与玩法实机联调仍需逐项复测；Paper 版的客户端侧行为以 Fabric 侧既有验证为准。
 
 本地独立 Fabric 26.4 服务器（端口 25568）加上装有模组的 Fabric 客户端，以及一个仅有 Fabric API（没有 roadtoloop）的客户端：
 
