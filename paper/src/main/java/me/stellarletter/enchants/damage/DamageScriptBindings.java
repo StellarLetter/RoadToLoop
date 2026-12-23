@@ -82,6 +82,11 @@ public final class DamageScriptBindings {
         result.put("sneaking", entity.isShiftKeyDown());
         result.put("sprinting", entity.isSprinting());
         result.put("fall_distance", (double) entity.fallDistance);
+        result.put("fall_flying", entity instanceof LivingEntity living && living.isFallFlying());
+        result.put("type_tags", entity.getType().builtInRegistryHolder().tags()
+                .map(tag -> tag.location().toString())
+                .sorted()
+                .toList());
 
         if (livingEntity) {
             LivingEntity living = (LivingEntity) entity;
