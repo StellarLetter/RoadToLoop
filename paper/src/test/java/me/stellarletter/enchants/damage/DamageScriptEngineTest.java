@@ -37,6 +37,8 @@ class DamageScriptEngineTest {
         target.put("toughness_value", 4.0D);
         target.put("absorption", 5.0D);
         target.put("effects", List.of());
+        target.put("armor_enchantments", List.of(
+                Map.of("slot", "head", "id", "minecraft:protection", "level", 4.0D)));
         target.put("equipment", Map.of(
                 "chest", Map.of("enchantments", List.of(
                         Map.of("id", "minecraft:protection", "level", 4.0D)))));
@@ -79,6 +81,7 @@ class DamageScriptEngineTest {
         target.put("absorption", 0.0D);
         target.put("effects", List.of(
                 Map.of("id", "minecraft:resistance", "amplifier", 1.0D)));
+        target.put("armor_enchantments", List.of());
         target.put("equipment", Map.of(
                 "chest", Map.of("enchantments", List.of(
                         Map.of("id", "minecraft:fire_protection", "level", 2.0D)))));
@@ -104,6 +107,69 @@ class DamageScriptEngineTest {
     }
 
     @Test
+    void defaultSettlementScriptUsesCustomBreachPercentages() throws Exception {
+        Map<String, DamageScriptFunction> helpers = Map.of(
+                "hurt_armor", arguments -> null,
+                "award_resistance_stats", arguments -> null);
+        double[] expected = {8.8D, 9.4D, 10.0D};
+        for (int index = 0; index < 3; index++) {
+            Map<String, Object> target = new LinkedHashMap<>();
+            target.put("armor_value", 20.0D);
+            target.put("toughness_value", 0.0D);
+            target.put("absorption", 0.0D);
+            target.put("effects", List.of());
+            target.put("armor_enchantments", List.of());
+            target.put("equipment", Map.of());
+            Map<String, Object> source = baseSource();
+            source.put("weapon", Map.of("empty", false, "enchantments", List.of(
+                    Map.of("id", "minecraft:breach", "level", (double) (index + 5)))));
+            Map<String, Object> variables = new LinkedHashMap<>();
+            variables.put("raw_damage", 10.0D);
+            variables.put("target", target);
+            variables.put("source", source);
+            variables.put("world", Map.of());
+            DamageScriptResult result = ENGINE.execute(
+                    ENGINE.compile(defaultScriptSource()), variables, helpers, message -> {
+                    });
+            assertEquals(expected[index], result.finalDamage(), 1.0E-9,
+                    "breach " + (index + 5));
+        }
+    }
+
+    @Test
+    void defaultSettlementScriptKeepsCloudProtectionFiveAndSixValues() throws Exception {
+        Map<String, DamageScriptFunction> helpers = Map.of(
+                "hurt_armor", arguments -> null,
+                "award_resistance_stats", arguments -> null);
+        List<List<Map<String, Object>>> enchantSets = List.of(
+                List.of(Map.of("id", "minecraft:protection", "level", 5.0D)),
+                List.of(Map.of("id", "minecraft:protection", "level", 6.0D)),
+                List.of(Map.of("id", "minecraft:protection", "level", 6.0D),
+                        Map.of("id", "minecraft:protection", "level", 6.0D)));
+        double[] expected = {75.0D, 50.0D, 14.5D};
+        for (int index = 0; index < enchantSets.size(); index++) {
+            Map<String, Object> target = new LinkedHashMap<>();
+            target.put("armor_value", 0.0D);
+            target.put("toughness_value", 0.0D);
+            target.put("absorption", 0.0D);
+            target.put("effects", List.of());
+            target.put("armor_enchantments", enchantSets.get(index));
+            target.put("equipment", Map.of());
+            Map<String, Object> source = baseSource();
+            source.put("bypasses_armor", true);
+            Map<String, Object> variables = new LinkedHashMap<>();
+            variables.put("raw_damage", 100.0D);
+            variables.put("target", target);
+            variables.put("source", source);
+            variables.put("world", Map.of());
+            DamageScriptResult result = ENGINE.execute(
+                    ENGINE.compile(defaultScriptSource()), variables, helpers, message -> {
+                    });
+            assertEquals(expected[index], result.finalDamage(), 1.0E-9, "case " + index);
+        }
+    }
+
+    @Test
     void defaultScriptSkipsArmorAndMagicWhenBypassed() throws Exception {
         List<String> calls = new ArrayList<>();
         Map<String, DamageScriptFunction> helpers = Map.of(
@@ -122,6 +188,8 @@ class DamageScriptEngineTest {
         target.put("absorption", 2.0D);
         target.put("effects", List.of(
                 Map.of("id", "minecraft:resistance", "amplifier", 4.0D)));
+        target.put("armor_enchantments", List.of(
+                Map.of("slot", "head", "id", "minecraft:protection", "level", 4.0D)));
         target.put("equipment", Map.of(
                 "chest", Map.of("enchantments", List.of(
                         Map.of("id", "minecraft:protection", "level", 4.0D)))));
@@ -296,6 +364,90 @@ class DamageScriptEngineTest {
     }
 
     @Test
+    void defaultProductionScriptUsesCustomSmiteLevels() throws Exception {
+        String source = defaultProductionScriptSource();
+        for (int level = 6; level <= 7; level++) {
+            double expectedBonus = level == 6 ? 25.0D : 50.0D;
+            final int enchantLevel = level;
+            Map<String, Object> weapon = weapon("minecraft:sword",
+                    Map.of("id", "minecraft:smite", "level", (double) level));
+            Map<String, DamageScriptFunction> helpers = Map.of(
+                    "enchant_damage", arguments -> (Double) arguments.get(0) + 2.5D * enchantLevel,
+                    "item_attack_bonus", arguments -> 0.0D);
+            Map<String, Object> variables = productionVariables(
+                    attack("player_melee", 10.0D, "attack_strength_scale", 1.0D, "critical", false),
+                    7.0D, Map.of("type_tags", List.of("minecraft:sensitive_to_smite")), null);
+            assertEquals(10.0D + expectedBonus,
+                    production(source, variables, helpers, weapon), 1.0E-9);
+        }
+    }
+
+    @Test
+    void defaultProductionScriptUsesCustomDensityLevels() throws Exception {
+        String source = defaultProductionScriptSource();
+        for (int level = 6; level <= 7; level++) {
+            double expected = level == 6 ? 60.0D : 115.0D;
+            Map<String, Object> weapon = weapon("minecraft:mace",
+                    Map.of("id", "minecraft:density", "level", (double) level));
+            Map<String, Object> entity = new LinkedHashMap<>();
+            entity.put("attributes", Map.of("minecraft:sweeping_damage_ratio", 0.5D));
+            entity.put("fall_distance", 10.0D);
+            entity.put("fall_flying", false);
+            Map<String, Object> sourceMap = new LinkedHashMap<>();
+            sourceMap.put("entity", entity);
+            Map<String, DamageScriptFunction> helpers = Map.of(
+                    "enchant_damage", arguments -> (Double) arguments.get(0),
+                    "item_attack_bonus", arguments -> 0.0D);
+            Map<String, Object> variables = productionVariables(
+                    attack("player_melee", 10.0D, "attack_strength_scale", 1.0D, "critical", false),
+                    7.0D, Map.of(), sourceMap);
+            assertEquals(expected, production(source, variables, helpers, weapon), 1.0E-9);
+        }
+    }
+
+    @Test
+    void defaultProductionScriptUsesCustomSweepingEdgeLevels() throws Exception {
+        String source = defaultProductionScriptSource();
+        Map<String, DamageScriptFunction> helpers = Map.of(
+                "enchant_damage", arguments -> (Double) arguments.get(0),
+                "item_attack_bonus", arguments -> 0.0D);
+        for (int level = 4; level <= 5; level++) {
+            double expected = level == 4 ? 13.5D : 21.0D;
+            Map<String, Object> weapon = weapon("minecraft:iron_sword",
+                    Map.of("id", "minecraft:sweeping_edge", "level", (double) level));
+            Map<String, Object> variables = productionVariables(
+                    attack("player_sweep", 10.0D, "attack_strength_scale", 1.0D), 7.0D);
+            assertEquals(expected, production(source, variables, helpers, weapon), 1.0E-9);
+        }
+    }
+
+    @Test
+    void defaultProductionScriptUsesCustomPowerLevelsAndLockedBase() throws Exception {
+        String source = defaultProductionScriptSource();
+        for (int level = 6; level <= 9; level++) {
+            double vanillaBonus = 0.5D * level + 0.5D;
+            double factor = switch (level) {
+                case 6 -> 3.5D;
+                case 7 -> 6.5D;
+                case 8 -> 12.0D;
+                default -> 23.0D;
+            };
+            double expectedNoPower = level == 6 ? 10.0D : 8.0D;
+            Map<String, Object> weapon = weapon("minecraft:bow",
+                    Map.of("id", "minecraft:power", "level", (double) level));
+            Map<String, DamageScriptFunction> helpers = Map.of(
+                    "enchant_damage", arguments -> (Double) arguments.get(0) + vanillaBonus,
+                    "item_attack_bonus", arguments -> 0.0D);
+            Map<String, Object> variables = productionVariables(
+                    attack("arrow", 2.0D - vanillaBonus, "projectile_speed", 3.0D,
+                            "crit_arrow", true, "crit_bonus", 4.0D),
+                    6.0D);
+            assertEquals(expectedNoPower * factor,
+                    production(source, variables, helpers, weapon), 1.0E-9, "power " + level);
+        }
+    }
+
+    @Test
     void productionScriptRequiresValidProducedDamage() {
         DamageScriptException missing = assertThrows(DamageScriptException.class,
                 () -> production("final_damage = 1\n", Map.of(), Map.of(), null));
@@ -379,14 +531,32 @@ class DamageScriptEngineTest {
     }
 
     private static Map<String, Object> productionVariables(Map<String, Object> attack, double rawDamage) {
+        return productionVariables(attack, rawDamage, Map.of(), null);
+    }
+
+    private static Map<String, Object> productionVariables(
+            Map<String, Object> attack,
+            double rawDamage,
+            Map<String, Object> target,
+            Map<String, Object> source) {
         Map<String, Object> variables = new LinkedHashMap<>();
         variables.put("raw_damage", rawDamage);
-        variables.put("target", Map.of());
-        variables.put("source", Map.of("entity", Map.of(
-                "attributes", Map.of("minecraft:sweeping_damage_ratio", 0.5D))));
+        variables.put("target", target == null ? Map.of() : target);
+        variables.put("source", source == null
+                ? Map.of("entity", Map.of(
+                "attributes", Map.of("minecraft:sweeping_damage_ratio", 0.5D)))
+                : source);
         variables.put("world", Map.of());
         variables.put("attack", attack);
         return variables;
+    }
+
+    private static Map<String, Object> weapon(String id, Map<String, Object> enchantment) {
+        Map<String, Object> weapon = new LinkedHashMap<>();
+        weapon.put("empty", false);
+        weapon.put("id", id);
+        weapon.put("enchantments", List.of(enchantment));
+        return weapon;
     }
 
     private static double production(

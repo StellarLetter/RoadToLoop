@@ -34,7 +34,7 @@
 #   critical               仅 player_melee：原版本次是否判定为暴击（蓄力 > 0.9 且满足暴击条件）
 #   cooldown_applied       仅 player_stab：原版本次是否应用了蓄力加成（使用武器槽物品时可能不应用）
 #   projectile_speed       仅 arrow：命中时的速度长度
-#   crit_arrow             仅 arrow：本次是否为暴击箭
+#   crit_arrow             仅 arrow：本次是否为满蓄力箭（原版据此掷暴击增伤）
 #   crit_bonus             仅 arrow：原版暴击箭本次随机额外加的伤害（非暴击为 0）
 #
 # ===== 可用辅助函数 =====
@@ -49,29 +49,85 @@
 #
 # ===== 默认代码：用脚本显式重写原版 26.4 攻击公式 =====
 # other 没有攻击公式，保持原版算出的 raw_damage。
+# 锋利、亡灵杀手、致密、横扫之刃与力量的高等级数值在下面处理；低等级保持原版。
 produced_damage = raw_damage
+
+# 先读取本次武器上的相关附魔。
+sharp_delta = 0.0
+smite_delta = 0.0
+power_level = 0
+sweeping_level = 0
+density_level = 0
+if weapon != None and "enchantments" in weapon:
+    for ench in weapon.enchantments:
+        lv = ench.level
+        if ench.id == "minecraft:sharpness":
+            # 锋利 VI~IX：总增伤 10 / 28 / 60 / 120，替换原版 0.5*等级+0.5。
+            new_bonus = 0.0
+            if lv == 6:
+                new_bonus = 10.0
+            elif lv == 7:
+                new_bonus = 28.0
+            elif lv == 8:
+                new_bonus = 60.0
+            elif lv == 9:
+                new_bonus = 120.0
+            if new_bonus > 0.0:
+                sharp_delta = new_bonus - (0.5 * lv + 0.5)
+        elif ench.id == "minecraft:smite":
+            if "type_tags" in target and "minecraft:sensitive_to_smite" in target.type_tags:
+                # 亡灵杀手 VI / VII：总增伤 25 / 50，替换原版 2.5*等级。
+                new_bonus = 0.0
+                if lv == 6:
+                    new_bonus = 25.0
+                elif lv == 7:
+                    new_bonus = 50.0
+                if new_bonus > 0.0:
+                    smite_delta = new_bonus - 2.5 * lv
+        elif ench.id == "minecraft:power":
+            power_level = lv
+        elif ench.id == "minecraft:sweeping_edge":
+            sweeping_level = lv
+        elif ench.id == "minecraft:density":
+            density_level = lv
+
+# 致密的 VI / VII：Vanilla 每级每格 +0.5；这里改为每格 +8 / +14，只补偿差值。
+# Java 侧已把箭矢基伤扣除原版力量加成，箭矢在下面按“无力量伤害”再乘自定义力量倍率。
+density_bonus = 0.0
+if density_level >= 6 and density_level <= 7 and weapon != None and "id" in weapon and weapon.id == "minecraft:mace":
+    if "entity" in source and source.entity != None and "fall_distance" in source.entity and "fall_flying" in source.entity:
+        if source.entity.fall_distance > 1.5 and not source.entity.fall_flying:
+            if density_level == 6:
+                density_bonus = (8.0 - 0.5 * 6.0) * source.entity.fall_distance
+            else:
+                density_bonus = (14.0 - 0.5 * 7.0) * source.entity.fall_distance
 
 if attack.kind == "player_melee":
     # Player#attack：蓄力缩放、附魔增伤单独乘蓄力、物品加成、暴击 ×1.5。
     base = attack.base_damage
     scale = attack.attack_strength_scale
-    magic_boost = scale * (enchant_damage(base) - base)
+    magic_boost = scale * (enchant_damage(base) - base + sharp_delta + smite_delta)
     damage = base * (0.2 + scale * scale * 0.8)
-    damage = damage + item_attack_bonus(damage)
+    damage = damage + item_attack_bonus(damage) + density_bonus
     if attack.critical:
         damage = damage * 1.5
     produced_damage = damage + magic_boost
 
 elif attack.kind == "player_sweep":
     # Player#doSweepAttack：横扫伤害 = (1 + 横扫伤害比例 × 基础伤害) 经附魔增伤后乘蓄力。
+    # 横扫之刃 IV / V 的比例分别改为 1.25 / 2.0（即额外 125% / 200% 基础伤害）。
     ratio = source.entity.attributes["minecraft:sweeping_damage_ratio"]
+    if sweeping_level == 4:
+        ratio = 1.25
+    elif sweeping_level == 5:
+        ratio = 2.0
     sweep = 1.0 + ratio * attack.base_damage
-    produced_damage = enchant_damage(sweep) * attack.attack_strength_scale
+    produced_damage = (enchant_damage(sweep) + sharp_delta + smite_delta) * attack.attack_strength_scale
 
 elif attack.kind == "player_stab":
     # Player#stabAttack：附魔增伤单独乘蓄力；只有原版应用冷却时才缩放基础伤害与附魔增伤。
     base = attack.base_damage
-    magic_boost = enchant_damage(base) - base
+    magic_boost = enchant_damage(base) - base + sharp_delta + smite_delta
     if attack.cooldown_applied:
         scale = attack.attack_strength_scale
         magic_boost = magic_boost * scale
@@ -80,24 +136,41 @@ elif attack.kind == "player_stab":
 
 elif attack.kind == "stab":
     # LivingEntity#stabAttack（非玩家实体）。
-    produced_damage = enchant_damage(attack.base_damage)
+    produced_damage = enchant_damage(attack.base_damage) + sharp_delta + smite_delta
 
 elif attack.kind == "mob_melee":
     # Mob#doHurtTarget：攻击力属性经附魔增伤后加物品加成。
-    damage = enchant_damage(attack.base_damage)
-    produced_damage = damage + item_attack_bonus(damage)
+    damage = enchant_damage(attack.base_damage) + sharp_delta + smite_delta
+    produced_damage = damage + item_attack_bonus(damage) + density_bonus
 
 elif attack.kind == "arrow":
-    # AbstractArrow#onHitEntity：附魔增伤 → 乘速度并向上取整 → 暴击箭的随机加成。
-    base = enchant_damage(attack.base_damage)
+    # AbstractArrow#onHitEntity：附魔增伤 → 乘速度并向上取整 → 满蓄力箭的随机加成。
+    # 力量 VI~IX 的箭矢基伤由 Java 侧预扣了原版力量加成，因此这里得到的是无力量伤害；
+    # 力量 VII 起满蓄力时基伤固定为 8（不再有 6~10 的原版暴击波动），再乘力量倍率。
+    base = enchant_damage(attack.base_damage) + sharp_delta + smite_delta
     damage = ceil(clamp(attack.projectile_speed * base, 0.0, 2147483647.0))
     if attack.crit_arrow:
         damage = damage + attack.crit_bonus
-    produced_damage = damage
+    if power_level >= 6 and power_level <= 9:
+        no_power_damage = damage
+        if power_level >= 7 and attack.crit_arrow:
+            no_power_damage = 8.0
+        power_bonus = 0.0
+        if power_level == 6:
+            power_bonus = 2.5
+        elif power_level == 7:
+            power_bonus = 5.5
+        elif power_level == 8:
+            power_bonus = 11.0
+        else:
+            power_bonus = 22.0
+        produced_damage = no_power_damage * (1.0 + power_bonus)
+    else:
+        produced_damage = damage
 
 elif attack.kind == "trident":
     # ThrownTrident#onHitEntity：固定 8 点经附魔增伤。
-    produced_damage = enchant_damage(attack.base_damage)
+    produced_damage = enchant_damage(attack.base_damage) + sharp_delta + smite_delta
 
 # ===== 自定义示例（使用时请替换或注释掉上面的默认代码） =====
 #

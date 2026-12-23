@@ -37,16 +37,37 @@ public final class RegistryBootstrap {
                     .damageScaling(DamageScaling.NEVER)
                     .damageEffect(DamageEffect.HURT)
                     .deathMessageType(DeathMessageType.DEFAULT));
+            event.registry().register(damageTypeKey("burning"), builder -> builder
+                    .messageId("onFire")
+                    .exhaustion(0.0F)
+                    .damageScaling(DamageScaling.NEVER)
+                    .damageEffect(DamageEffect.BURNING)
+                    .deathMessageType(DeathMessageType.DEFAULT));
+            event.registry().register(damageTypeKey("searing"), builder -> builder
+                    .messageId("onFire")
+                    .exhaustion(0.0F)
+                    .damageScaling(DamageScaling.NEVER)
+                    .damageEffect(DamageEffect.BURNING)
+                    .deathMessageType(DeathMessageType.DEFAULT));
         }));
         lifecycle.registerEventHandler(LifecycleEvents.TAGS.postFlatten(RegistryKey.DAMAGE_TYPE).newHandler(event -> {
-            TypedKey<org.bukkit.damage.DamageType> absolute = TypedKey.create(
-                    RegistryKey.DAMAGE_TYPE, Key.key("roadtoloop", "absolute"));
+            TypedKey<org.bukkit.damage.DamageType> absolute = damageTypeKey("absolute");
+            TypedKey<org.bukkit.damage.DamageType> burning = damageTypeKey("burning");
+            TypedKey<org.bukkit.damage.DamageType> searing = damageTypeKey("searing");
             for (String tag : List.of("bypasses_armor", "bypasses_cooldown", "bypasses_effects",
                     "bypasses_enchantments", "bypasses_invulnerability", "bypasses_resistance")) {
                 event.registrar().addToTag(
                         TagKey.create(RegistryKey.DAMAGE_TYPE, Key.key("minecraft", tag)),
                         List.of(absolute));
             }
+            for (String tag : List.of("bypasses_armor", "bypasses_cooldown", "no_knockback")) {
+                event.registrar().addToTag(
+                        TagKey.create(RegistryKey.DAMAGE_TYPE, Key.key("minecraft", tag)),
+                        List.of(burning, searing));
+            }
+            event.registrar().addToTag(
+                    TagKey.create(RegistryKey.DAMAGE_TYPE, Key.key("minecraft", "is_fire")),
+                    List.of(burning));
         }));
     }
 

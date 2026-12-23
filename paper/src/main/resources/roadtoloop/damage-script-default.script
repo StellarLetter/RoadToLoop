@@ -76,12 +76,27 @@ if not source.bypasses_armor:
     real_armor = clamp(target.armor_value - damage / toughness, target.armor_value * 0.2, 20.0)
     armor_fraction = real_armor / 25.0
     if source.weapon != None:
-        # 原版 modifyArmorEffectiveness 中，破甲每级使护甲有效性 -0.15，然后夹在 0..1。
+        # 原版 modifyArmorEffectiveness 中破甲每级 -0.15；V / VI / VII 改为无视
+        # 当前护甲有效性的 80% / 90% / 100%。
         breach = 0.0
+        breach_is_multiplier = 0
         for ench in source.weapon.enchantments:
             if ench.id == "minecraft:breach":
-                breach = breach + ench.level * 0.15
-        armor_fraction = clamp(armor_fraction - breach, 0.0, 1.0)
+                if ench.level == 5:
+                    breach = 0.80
+                    breach_is_multiplier = 1
+                elif ench.level == 6:
+                    breach = 0.90
+                    breach_is_multiplier = 1
+                elif ench.level == 7:
+                    breach = 1.0
+                    breach_is_multiplier = 1
+                else:
+                    breach = breach + ench.level * 0.15
+        if breach_is_multiplier == 1:
+            armor_fraction = armor_fraction * (1.0 - breach)
+        else:
+            armor_fraction = clamp(armor_fraction - breach, 0.0, 1.0)
     damage = damage * (1.0 - armor_fraction)
 
 # 2) 抗性提升与附魔保护：原版 getDamageAfterMagicAbsorb
@@ -100,20 +115,69 @@ if not source.bypasses_effects:
     if damage > 0.0 and not source.bypasses_enchantments:
         protection = 0.0
         if not source.bypasses_invulnerability:
+            # 通用保护：I~IV 每级 4%；V 为 25%；VI 为 50% 并按 VI/V 顺位提高保护上限。
+            protection_raw = 0.0
+            cap_bonus = 0.0
+            vi_count = 0
+            for ench in target.armor_enchantments:
+                if ench.id == "minecraft:protection":
+                    if ench.level == 6:
+                        protection_raw = protection_raw + 0.50
+                        vi_count = vi_count + 1
+                        if vi_count == 1:
+                            cap_bonus = cap_bonus + 0.14
+                        elif vi_count == 2:
+                            cap_bonus = cap_bonus + 0.075
+                        elif vi_count == 3:
+                            cap_bonus = cap_bonus + 0.05
+                        elif vi_count == 4:
+                            cap_bonus = cap_bonus + 0.03
+                    elif ench.level == 5:
+                        protection_raw = protection_raw + 0.25
+                    else:
+                        protection_raw = protection_raw + ench.level * 0.04
+
+            # 保护 V 与 VI 共同占用上限顺位；V 的顺位从 VI 数量之后开始，并按 VI 数量折减。
+            v_index = 0
+            for ench in target.armor_enchantments:
+                if ench.id == "minecraft:protection" and ench.level == 5:
+                    v_index = v_index + 1
+                    slot_index = vi_count + v_index
+                    base_cap = 0.0
+                    if slot_index == 1:
+                        base_cap = 0.08
+                    elif slot_index == 2:
+                        base_cap = 0.05
+                    elif slot_index == 3:
+                        base_cap = 0.04
+                    elif slot_index == 4:
+                        base_cap = 0.03
+                    if vi_count == 1:
+                        cap_bonus = cap_bonus + base_cap / 1.3
+                    elif vi_count == 2:
+                        cap_bonus = cap_bonus + base_cap / 1.7
+                    elif vi_count == 3:
+                        cap_bonus = cap_bonus + base_cap / 3.0
+                    else:
+                        cap_bonus = cap_bonus + base_cap
+
+            protection_cap = 0.64 + cap_bonus
+            protection = min(protection_raw, protection_cap)
+
+            # 其他保护类仍保持原版按伤害类型生效的系数（以 25 点保护值为 1 的分率表示）。
+            other_protection = 0.0
             for slot in target.equipment:
                 for ench in target.equipment[slot].enchantments:
-                    if ench.id == "minecraft:protection":
-                        protection = protection + ench.level
-                    elif ench.id == "minecraft:fire_protection" and source.is_fire:
-                        protection = protection + ench.level * 2.0
+                    if ench.id == "minecraft:fire_protection" and source.is_fire:
+                        other_protection = other_protection + ench.level * 2.0 / 25.0
                     elif ench.id == "minecraft:feather_falling" and source.is_fall:
-                        protection = protection + ench.level * 3.0
+                        other_protection = other_protection + ench.level * 3.0 / 25.0
                     elif ench.id == "minecraft:blast_protection" and source.is_explosion:
-                        protection = protection + ench.level * 2.0
+                        other_protection = other_protection + ench.level * 2.0 / 25.0
                     elif ench.id == "minecraft:projectile_protection" and source.is_projectile:
-                        protection = protection + ench.level * 2.0
-        protection = clamp(protection, 0.0, 20.0)
-        damage = damage * (1.0 - protection / 25.0)
+                        other_protection = other_protection + ench.level * 2.0 / 25.0
+            protection = min(protection + other_protection, max(0.8, protection_cap))
+        damage = damage * (1.0 - protection)
 
 # 3) 吸收护盾与最终扣血
 absorbed_damage = min(target.absorption, max(damage, 0))

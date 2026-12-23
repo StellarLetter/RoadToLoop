@@ -75,6 +75,8 @@ public final class RoadToLoopPlugin extends JavaPlugin {
         manager.registerEvents(new PaperAnvilListener(this), this);
         manager.registerEvents(new PaperShelfListener(this), this);
         manager.registerEvents(new PaperDamageListener(this), this);
+        manager.registerEvents(new PaperAscensionListener(this), this);
+        PaperAscensionLoot.install(nmsServer());
 
         logRegistryCheck();
 
@@ -105,6 +107,7 @@ public final class RoadToLoopPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        PaperAscensionLoot.uninstall();
         modClients.clear();
         instance = null;
     }
@@ -119,14 +122,17 @@ public final class RoadToLoopPlugin extends JavaPlugin {
             org.bukkit.enchantments.Enchantment rally =
                     org.bukkit.Registry.ENCHANTMENT.get(org.bukkit.NamespacedKey.fromString("roadtoloop:rally"));
             me.stellarletter.enchants.ModInfo.LOGGER.info(
-                    "roadtoloop registries: expansion={} chest={}, homing={} bow={}, rally={} shield={}, absolute={}",
+                    "roadtoloop registries: expansion={} chest={}, homing={} bow={}, rally={} shield={}, "
+                            + "absolute={}, burning={}, searing={}",
                     expansion != null,
                     expansion != null && expansion.canEnchantItem(new org.bukkit.inventory.ItemStack(org.bukkit.Material.DIAMOND_CHESTPLATE)),
                     homing != null,
                     homing != null && homing.canEnchantItem(new org.bukkit.inventory.ItemStack(org.bukkit.Material.BOW)),
                     rally != null,
                     rally != null && rally.canEnchantItem(new org.bukkit.inventory.ItemStack(org.bukkit.Material.SHIELD)),
-                    org.bukkit.Registry.DAMAGE_TYPE.get(org.bukkit.NamespacedKey.fromString("roadtoloop:absolute")) != null);
+                    org.bukkit.Registry.DAMAGE_TYPE.get(org.bukkit.NamespacedKey.fromString("roadtoloop:absolute")) != null,
+                    org.bukkit.Registry.DAMAGE_TYPE.get(org.bukkit.NamespacedKey.fromString("roadtoloop:burning")) != null,
+                    org.bukkit.Registry.DAMAGE_TYPE.get(org.bukkit.NamespacedKey.fromString("roadtoloop:searing")) != null);
         } catch (RuntimeException e) {
             me.stellarletter.enchants.ModInfo.LOGGER.warn("roadtoloop registry check failed: {}", e.toString());
         }
