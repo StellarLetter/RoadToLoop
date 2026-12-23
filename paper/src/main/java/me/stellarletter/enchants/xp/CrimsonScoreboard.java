@@ -66,7 +66,8 @@ public final class CrimsonScoreboard {
                 && data.absorbed()
                 && !CrimsonNetworking.hasModClient(player);
         String playerName = player.getScoreboardName();
-        PlayerTeam currentTeam = scoreboard.getPlayerTeam(playerName);
+        // getPlayerTeam(String) 按队伍名查询，按玩家名要使用 getPlayersTeam。
+        PlayerTeam currentTeam = scoreboard.getPlayersTeam(playerName);
 
         if (show) {
             if (currentTeam == null) {

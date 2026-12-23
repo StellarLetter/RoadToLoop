@@ -3,10 +3,13 @@ package me.stellarletter.enchants.client;
 import me.stellarletter.enchants.ModInfo;
 import me.stellarletter.enchants.anvil.EilesAnvilBlocks;
 import me.stellarletter.enchants.cost.CostKind;
+import me.stellarletter.enchants.network.CostNetworking;
 import me.stellarletter.enchants.network.CostStatusPayload;
+import me.stellarletter.enchants.network.CrimsonNetworking;
 import me.stellarletter.enchants.network.CrimsonSyncPayload;
 import me.stellarletter.enchants.network.EilesDisplayPayload;
 import me.stellarletter.enchants.network.HandshakePayload;
+import me.stellarletter.enchants.network.PotionNetworking;
 import me.stellarletter.enchants.network.PotionStatusPayload;
 import me.stellarletter.enchants.network.ShelfUiPayload;
 import me.stellarletter.enchants.network.SpecialShelvesPayload;
@@ -16,12 +19,21 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudStatusBarHeightRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.ChestMenu;
 
 public final class RoadToLoopClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        // 自建的 C2S 载荷必须注册后才能发出；否则 JOIN 时发送的握手会失败，服务端一直把
+        // 模组客户端当作无模组客户端，计分板等回退显示就会残留。
+        PayloadTypeRegistry.serverboundPlay().register(HandshakePayload.TYPE, HandshakePayload.STREAM_CODEC);
+        // 服务端会发送的 clientbound 载荷也必须先注册，否则注册接收器时会因找不到载荷类型而崩溃。
+        CrimsonNetworking.init();
+        PotionNetworking.init();
+        CostNetworking.init();
+        EilesDisplayPayload.init();
         // 显示方块只在客户端注册；服务端版本不含这个方块，故不会出现在 registry sync 里。
         EilesAnvilBlocks.init();
         ClientPlayNetworking.registerGlobalReceiver(EilesDisplayPayload.TYPE, (payload, context) ->

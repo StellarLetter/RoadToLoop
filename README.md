@@ -64,7 +64,7 @@ Minecraft **26.4** Paper 插件（本体，源码在 `paper/`），实现[特殊
   - **失忆**：标记为玩家角色扮演；状态标记仅作为标记。
   - **失语**：若安装了 Simple Voice Chat，玩家的麦克风数据包会被取消（其他人听不到）；打字/聊天仍正常。
   - **心灵损伤**：若安装了 Simple Voice Chat，玩家的麦克风数据包以及**发给**他们的所有语音数据包都会被取消。服务端会把发给他们的文本（聊天/系统消息、标题、副标题、动作栏、已打开界面的标题、伪装聊天）替换为原版 `§k` 乱码，并且他们自己发送的聊天消息与告示牌编辑会在广播/保存前转换为乱码文本。部分客户端界面（物品名称、Boss 栏、记分板/队伍文本、实体名牌）尚未乱码 —— 见已知限制。
-  - Simple Voice Chat 是**可选**依赖：构建时以 `compileOnly` 引用其 API，并声明 `voicechat` 入口与 `suggests`；若没有语音模组，插件入口根本不会加载。
+  - Simple Voice Chat 是**可选**依赖：构建时以 `compileOnly` 引用其 API，并声明 `voicechat` 入口与 `suggests`；若没有语音模组，插件入口根本不会加载。Paper 版在 `paper-plugin.yml` 中把 `voicechat` 声明为 `dependencies.server` 的 `required: false` + `join-classpath: true`（`load: AFTER`），这样 Paper 插件类加载器能看到 voicechat API，而 voicechat 缺席时插件仍照常加载。
 - **自定义伤害结算脚本**
   - 仅服务端。在 `LivingEntity#actuallyHurt`（以及单独重写、不调用 super 的 `Player#actuallyHurt`）开始时——在盔甲、抗性、附魔保护、伤害吸收和扣血之前——由脚本计算 `final_damage`（生命伤害）和 `absorbed_damage`（伤害吸收护盾伤害）。外层 `hurtServer` 检查（无敌、死亡、抗火、盾牌格挡、受伤冷却、冰冻倍率、头盔处理等）与伤害后行为（击退、音效、死亡/不死图腾、事件）保持原版。若脚本被禁用、未加载或执行失败，则使用原版结算（热重载失败会保留上一个有效脚本）。
   - 语言是一个小型 Python 风格子集：注释（`#`）、赋值与 `+=`/`-=`/`*=`/`/=`/`%=`、`+ - * / // % **`、比较、`and`/`or`/`not`、`in`/`not in`、`a if c else b`、`if`/`elif`/`else`、`for`、`while`、`break`/`continue`/`pass`、列表、字典、缩进块与函数调用。没有 `def`、`class`、`import`、lambda、文件/网络访问或任意 Java 访问。单次结算最多执行 100000 条语句，对循环有界并防止挂起。
@@ -192,7 +192,8 @@ Paper 移植（0.6.1）：
 
 - Fabric：`./gradlew build` 通过，全部测试通过。
 - Paper：`./gradlew -p paper build` 通过；在独立的 Paper 26.4-71 服务器（端口 25580，`server/26.4-paper-migrate-test` 的空白副本）上启动，插件正常加载，`roadtoloop:expansion`/`homing`/`rally` 与 `roadtoloop:absolute` 注册成功（启动日志校验可附魔胸甲/弓/盾牌），伤害脚本默认文件生成并加载；RCON 执行 `/roadtoloop reload`、`/roadtoloop damage status` 正常返回。配置文件、伤害脚本已改为插件数据目录 `plugins/RoadToLoop/` 下，`./gradlew -p paper build` 通过；测试服原有 `config/roadtoloop*` 已移到 `plugins/RoadToLoop/`，重启 0.6.1 后日志确认两个伤害脚本从 `plugins/RoadToLoop/` 加载，`config/` 下不再生成 roadtoloop 文件。
-- 尚未完成：真实模组/无模组客户端的进服、握手、界面与玩法的实机联调（需要客户端环境）；因此 Paper 版的客户端侧行为以 Fabric 侧既有验证为准，后续需要补做。
+- 模组客户端（真实 Fabric 客户端 + Paper 26.4-71，2026-12-23）：补齐客户端 `roadtoloop:handshake` 的 C2S 载荷注册后，进服握手被正确识别；无模组侧栏的 `rtl_crimson` 队伍成员与分数行会被移除（模组客户端不再残留“朔望之路”标题；`getPlayersTeam` 查询修复）；死亡掉落的猩红经验球可拾取并增加猩红经验，且不与普通经验球合并。`RoadToLoop-Paper-0.6.1.jar` 与 `roadtoloop-0.6.1.jar` 的构建及测试均通过。
+- 尚未完成：无模组客户端完整的界面与玩法实机联调仍需逐项复测；Paper 版的客户端侧行为以 Fabric 侧既有验证为准。
 
 本地独立 Fabric 26.4 服务器（端口 25568）加上装有模组的 Fabric 客户端，以及一个仅有 Fabric API（没有 roadtoloop）的客户端：
 
