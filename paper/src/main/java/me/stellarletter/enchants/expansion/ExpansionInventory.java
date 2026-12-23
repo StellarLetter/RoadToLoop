@@ -69,7 +69,9 @@ public final class ExpansionInventory {
         if (player.containerMenu == old) {
             player.containerMenu = replacement;
         }
-        replacement.sendAllDataToRemote();
+        // 新菜单必须重新挂上本人的 ContainerListener / ContainerSynchronizer，否则后续
+        // /give、拾取等只改服务端背包，客户端收不到任何同步包（初始 sendAllDataToRemote 也会是空操作）。
+        player.initInventoryMenu();
     }
 
     private static void replaceInventoryMenu(ServerPlayer player, InventoryMenu replacement) {
