@@ -33,6 +33,7 @@ Minecraft **26.4** Paper 插件（本体，源码在 `paper/`），实现[特殊
     - 多重射击 II/III、突进 IV/V、激流 IV/V 保持原版。
   - 升格行为通过 Paper 事件与少量 NMS/反射实现：新增伤害类型 `roadtoloop:burning`（火焰，受火焰保护影响）与 `roadtoloop:searing`（不受火焰免疫/抗火阻止的燃烧附加伤害）；抢夺 IV/V 的稀有掉落概率在启用及资源重载时替换实体战利品表的概率条件，装备掉落补掷在 `EntityDeathEvent`；横扫范围通过临时外扩主目标碰撞箱并在 tick 末恢复；快速装填 V 在 `ServerTickStartEvent` 修正装填进度。无 mod 客户端同样生效。
   - 当前实现的边界：耐久 IV/V 只处理玩家物品；击退/冲击的实际位移按平坦地面默认摩擦 0.6 与 MC 物理模拟换算；稀有掉落若原表基础概率更高则不会降为 8%/15%。
+  - **升级注意**：插件只在文件缺失时生成默认伤害脚本，不会覆盖已有的 `plugins/RoadToLoop/roadtoloop-damage.script` 与 `roadtoloop-damage-production.script`。0.7.0 的脚本侧升格数值需要随插件一起替换（或把新逻辑合并进现有脚本）；否则新数值不会生效。0.7.0 的默认脚本以云端最新版为基线（锋利 VI~IX、保护 V/VI）。
 - **新增自定义附魔**（数据驱动 JSON）：
   - 扩容 `roadtoloop:expansion` —— 胸甲，等级 I–III，额外 +3/+6/+9 个物品栏槽位。
   - 扩容背包界面：装有本模组客户端时，扩容槽位直接绘制在**原版物品栏界面的右侧**，呈 3 列网格，高度与当前容量精确一致（3/6/9 格；容量为 0 时不显示）。这些槽位属于玩家自己的物品栏菜单（容器 id 0），因此拿起、放下以及 Shift 点击移出都沿用普通物品栏交互。服务端只对注册了本模组通道的客户端追加这些额外菜单槽位；没有本模组的客户端保持原版 46 格物品栏菜单，并使用 `/roadtoloop backpack` 的箱子式兜底界面。原先用于独立背包窗口的 **B** 键绑定已移除。
@@ -211,7 +212,7 @@ $env:GRADLE_USER_HOME='D:\Gradle\home'
 
 - `./gradlew -p paper build` 通过；`DamageScriptEngineTest` 新增破甲 V/VI/VII、亡灵杀手 VI/VII、致密 VI/VII、横扫之刃 IV/V、力量 VI~IX 的默认脚本断言，`AscensionRulesTest` 覆盖耐久概率、火焰参数、穿透、抢夺目标与击退/冲击位移模拟，全部测试通过。
 - 在隔离的 Paper 26.4-71 副本（端口 25580，仅装 `RoadToLoop-Paper-0.7.0.jar`）启动：默认伤害脚本生成并加载为第 1 版；启动日志确认 `roadtoloop:burning` / `roadtoloop:searing` 注册成功；日志显示 `Applied looting IV/V rare-drop overrides to 11 loot pools`；RCON 执行 `/roadtoloop damage status` 报告两个脚本均已加载、无错误。
-- 尚未实机联调：穿透、火焰附加/火矢、击退/冲击、快速装填、横扫范围、力量箭矢与抢夺掉落概率的玩家操作路径需要客户端逐项验证。
+- 实机联调（模组 Fabric 客户端 + 共享 Paper 26.4-71 测试服）通过：修复握手后 `ExpansionInventory.attachServerSlots` 未重新挂上 `ContainerListener`/`ContainerSynchronizer` 的问题后，`/give`、`/roadtoloop book` 与拾取等获得的物品能正常显示在客户端；同时把测试服旧默认伤害脚本替换为 0.7.0 新脚本后，力量 VIII 满蓄力按无力量基础伤害 8 点乘以 12 生效，满蓄力不再保留原版 6~10 的随机波动，其余脚本侧数值也随新脚本加载。
 
 Paper 移植（0.6.1）：
 
