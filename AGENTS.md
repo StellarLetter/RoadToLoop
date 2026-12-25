@@ -26,10 +26,9 @@
 - 资源：客户端资源在 `fabric/src/main/resources/assets/roadtoloop/`；服务端数据在 `paper/src/main/resources/data/roadtoloop/` 与 `paper/src/main/resources/roadtoloop/`（默认伤害脚本）。
 - `paper/`：Paper 26.4 插件本体（独立 Gradle 子工程，`-p paper` 构建），已包含全部服务端源码；`paper/src/main/java/me/stellarletter/enchants/paper/` 为平台层（入口、Paper 事件监听、配置、PDC 玩家数据、插件消息、命令）。`fabric/` 只保留客户端模组：客户端包、客户端 Mixin、`network/` payload 与客户端所需的数据类，`fabric.mod.json` 为 `environment: "client"`。客户端模组进服发送 `roadtoloop:handshake`，Paper 插件收到后才把玩家当作模组客户端并执行依赖模组的入服动作（扩容栏位、状态同步、伊莱斯砧显示）。
 
-## 1. 修改流程：先给方案，再 fork，完成后合并
+## 1. 修改流程：先给方案，在新工作树中修改，完成后合并
 
-**任何改动都不得直接在主工作区（master）进行。** 每个会话/任务从 master 切出一个独立分支和工作树
-（git worktree），在独立目录里工作；完成后 rebase、合并回 master，再清理。
+**任何改动都不得直接在主工作区（master）进行，必须在新开的独立工作树/分支中完成。** 工作树由 DSH 自带的工作树工具管理，不再手工执行 `git worktree` 命令；完成后 rebase、合并回 master。旧的手工流程已归档到 `../../docs/归档/工作树手工操作.md`。
 
 ### 1.1 修改前：先给方案与修改范围
 
@@ -40,20 +39,11 @@
 - 执行中如需改动清单之外的文件、需求有变化或发现范围扩大，先停下补充方案与范围，重新确认后再继续。
 - 委派子 Agent / 协作者时，方案与修改范围同样随任务下发，并只允许其修改范围内的文件。
 - 用户当次明确说“直接改、不用确认”时按其指示执行，但动手前仍要在同一轮回复里说明方案与修改范围。
-- 顺序：**方案 → 用户确认 → 按 §1.2 创建 worktree 与分支 → 修改**；本节优先于后文的 fork 流程。
+- 顺序：**方案 → 用户确认 → 新开工作树与分支 → 修改**。
 
 ### 1.2 开始
 
-```powershell
-cd D:\COSMOS\SMP\plugins\RoadToLoop
-git status --short                      # 主工作区有他人未提交改动时不要去动它
-git worktree add ..\..\.worktrees\roadtoloop\<task-slug> -b agent/<task-slug> master
-```
-
-- `<task-slug>`：英文小写 + 连字符，能描述任务（如 `hud-vanilla-recolor`）。同名分支已存在时加后缀，不要复用它人的分支。
-- 工作树固定放在 `D:\COSMOS\SMP\.worktrees\roadtoloop\<task-slug>`：在 mod 仓库之外，永不提交。
-- 本仓库无远程，`master` 即主线；创建分支前先看 `git log -1 master` 是否是最新状态（其它会话可能刚合并过）。
-- 若 master 在你工作期间前进：`git rebase master`，解决冲突并重新构建、复测后再合并。
+使用 DSH 自带的工作树工具进入/退出工作树，不再手工执行 `git worktree`；旧流程见归档。开始前先在主工作区确认没有他人的未提交改动（`git status --short`）。
 
 ### 1.3 提交
 
@@ -65,32 +55,15 @@ git worktree add ..\..\.worktrees\roadtoloop\<task-slug> -b agent/<task-slug> ma
 
 ### 1.4 合并
 
-```powershell
-# 1. 在 worktree 里：rebase 到最新 master，重新构建通过
-cd D:\COSMOS\SMP\.worktrees\roadtoloop\<task-slug>
-git rebase master
-.\gradlew.bat -p paper build
-.\gradlew.bat -p fabric build
-
-# 2. 在主工作区：确认干净后合并（--no-ff 保留任务边界）
-cd D:\COSMOS\SMP\plugins\RoadToLoop
-git status --short          # 必须干净；不干净就停下告诉用户，不要 stash 或提交他人的改动
-git merge --no-ff agent/<task-slug> -m "merge: <task 摘要>"
-
-# 3. 清理
-git worktree remove ..\..\.worktrees\roadtoloop\<task-slug>
-git branch -d agent/<task-slug>
-```
-
+- 合并前在任务分支中 rebase 到最新 `master`，解决冲突并重新构建、测试通过。
+- 在主工作区确认干净后，用 `--no-ff` 合并任务分支（保留任务边界）；合并后在主工作区构建（见 §5）。Paper 插件没有自动部署任务，需要本地测试时把 `paper/build/libs/RoadToLoop-Paper-*.jar` 手工放进 Paper 测试服的 `plugins/`；客户端 jar 放进玩家客户端的 `mods/`。
 - 冲突只处理你自己改过的文件/区域；冲突出现在其它模块（或你看不懂的他人改动）时停止，报告用户，不要猜测性覆盖。
-- 任务未完成或被放弃：保留分支与 worktree，不合并，向用户说明。
-- 合并后在主工作区构建（见 §5）。Paper 插件没有自动部署任务，需要本地测试时把 `paper/build/libs/RoadToLoop-Paper-*.jar` 手工放进 Paper 测试服的 `plugins/`；客户端 jar 放进玩家客户端的 `mods/`。
+- 任务未完成或被放弃：保留分支，不合并，向用户说明。
 
 ### 1.5 并行协作
 
-- 多个会话可各自持有独立 worktree/分支并行修改**不同位置**。改前先看 `git worktree list` 与最近合并，避免与进行中的任务
-  改同一文件/同一段代码；可能重叠时先联系对方或用户。
-- 某个会话的 worktree 与分支只属于它：不进去改、不切换它的分支、不删它的 worktree。
+- 多个会话可各自持有独立工作树/分支并行修改**不同位置**。改前先看 `git status` 与最近提交，避免与进行中的任务改同一文件/同一段代码；可能重叠时先联系对方或用户。
+- 某个会话的工作树与分支只属于它：不进去改、不切换它的分支、不删它的工作树。
 - 构建共用 `GRADLE_USER_HOME` 是安全的；本地测试服是共享资源，重启/停服前确认没有别的会话在测。
 
 ## 2. UI 规范（强制）
@@ -165,8 +138,8 @@ $env:GRADLE_USER_HOME='D:\Gradle\home'
 ## 6. 收尾清单
 
 - [ ] 动手前已向用户给出方案与修改范围并获确认（或用户明确免除确认），且只改了范围内文件
-- [ ] 改动在独立 worktree/分支完成，commit 只含自己的文件
+- [ ] 改动在独立工作树/分支完成，commit 只含自己的文件
 - [ ] `./gradlew.bat -p paper build` 与 `./gradlew.bat -p fabric build` 通过；UI 改动有实机截图/验证
 - [ ] README（及配置/命令/语言文件）已同步
-- [ ] 已 rebase 最新 master 并 `--no-ff` 合并，worktree 与分支已清理
+- [ ] 已 rebase 最新 master 并 `--no-ff` 合并
 - [ ] 仅在需要时从主工作区部署本地测试服；未触碰云端
