@@ -2,6 +2,13 @@
 
 本文件是项目唯一的日志文档，按会话记录；非必要不读取，需要时按关键词检索。
 
+## 2026-12-27 — 灼烧与孤独诅咒不再产生击退
+
+- 改动：`paper/.../paper/RegistryBootstrap.java` 给 `roadtoloop:absolute` 的标签表加上 `minecraft:no_knockback`，并把两组伤害类型标签提成包内常量 `ABSOLUTE_DAMAGE_TAGS` / `FIRE_DAMAGE_TAGS`；新增单测 `DamageTypeTagsTest`（absolute 必须含 `no_knockback`、6 条 bypass 语义不丢、burning/searing 保持不含 `bypasses_invulnerability`）。README「代价」的灼烧与孤独诅咒条目同步。
+- 原因：代价伤害走 `new DamageSource(roadtoloop:absolute)`，没有直接实体也没有来源坐标；26.4 的 `LivingEntity#hurtServer` 只要伤害类型未被 `minecraft:no_knockback` 标记就会调用 `dealDefaultKnockback`，水平分量取 0 后仍执行一次默认击退（竖直上抛约 0.36、水平速度减半），于是灼烧每 2 秒扣血、孤独诅咒每秒扣血都会把玩家弹一下。`roadtoloop:burning`/`searing` 早已是同样处理。
+- 验证：`-p paper build`、`-p fabric build` 均 BUILD SUCCESSFUL，新单测 4/4 通过；在本次运行派生的临时调试服（RoadToLoop 0.7.0 为本次构建）由用户实机测试通过。
+- 遗留：调试服由基线派生时，`dsh-mc-dev` 的 `prepare-environment` 只按 `portRules` 重写 `server.properties`，不重写 `plugins/ZstdNet/zstdnet-server.properties` 的 `listen`/`target`，因此临时调试服继承了共享服的 25571→25570（共享服停着就连不上）；本次手工改为 `26003 → 127.0.0.1:26000`。该缺口属工具侧，待单独处理。
+
 ## 2026-12-27 — 修复创造模式仍承受灼烧（代价绝对伤害）
 
 - 改动：新增 `cost/CostDamageRules.immuneToCostDamage`，并在 `CostStatusManager.absoluteDamage` 入口按游戏模式跳过结算：创造模式与旁观者不再承受代价的绝对伤害（灼烧、孤独诅咒）。代价状态与灼烧计时照常保留，回到生存/冒险后继续扣血。补单测 `CostDamageRulesTest`；README「代价」的灼烧与孤独诅咒条目同步。
