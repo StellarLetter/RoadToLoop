@@ -1,145 +1,83 @@
-# AGENTS.md — 朔望之路（roadtoloop）协作规范
+# AGENTS.md — RoadToLoop（朔望之路）入口
 
-本文件是本仓库所有 Agent / 协作者的强制约定。开始任何改动前先读本文件与 [README.md](README.md)；功能语义以
-[特殊附魔与经验体系实现计划.md](../../docs/特殊附魔与经验体系实现计划.md) 为准，README 记录已实现并验证过的行为。
-本规范与用户当次的明确指示冲突时，以用户的指示为准，并在同一次提交里更新本文件。
+本文件是 `plugins/RoadToLoop`（独立 git 仓库）的项目入口，面向所有 Agent / 协作者。用户级约定见 `$DSH_HOME/AGENTS.md`（Git 管理项目；项目文档协作）。本规范与用户当次的明确指示冲突时，以用户的指示为准，并在同一次提交里更新本文件与相关文档。
 
-## 0. 项目速览
+## 1. 阅读顺序
 
-| 项 | 值 |
+1. 本文件：入口、构建与验证、文档索引、代码地图。
+2. `docs/intent.md`：目标、非目标、约束、设计决定与长期指令（含修改流程、UI 规范、兼容性红线、构建与验证要求）。
+3. 与本次改动相关的 `docs/facts/*.md`。
+4. `README.md`：当前行为、客户端兼容性、命令、配置、已知限制与验证记录。
+5. 相关代码与资源。`CHANGELOG.md` 只在需要历史时读取。
+
+**动手前必读**：任何改动（代码、资源、数据、配置、构建脚本、文档）都必须先给方案与编辑范围并获用户确认；任何改动都必须新开独立工作树/分支，不得直接在 master 工作；完成后 rebase、合并。完整规则见 `docs/intent.md`。旧的手工工作树流程归档在根仓库 `docs/归档/工作树手工操作.md`。
+
+## 2. 文档索引
+
+| 文档 | 内容 |
 |---|---|
-| 仓库根 | `plugins/RoadToLoop`（独立 git 仓库，非 SMP 子模块），包名 `me.stellarletter.enchants`，mod id `roadtoloop` |
-| 平台 | Minecraft 26.4 / Paper 插件（`paper/`，Paper API 26.4 / paperweight userdev / Java 25）；`fabric/` 是可选 Fabric 客户端（Fabric Loader 0.20.1 / Fabric API 0.169.4+26.4 / Loom 1.19-SNAPSHOT，仅客户端逻辑） |
-| 本机工具链 | `JAVA_HOME=D:\Java\jdk-25.0.4.1+1`，`GRADLE_USER_HOME=D:\Gradle\home` |
-| 本地测试服 | Paper：`server/26.4-paper-migrate-test`（手工放插件到 `plugins/`）；旧 Fabric 测试服已封存 |
-| Paper 插件 | `paper/` 独立 Gradle 子工程（Paper API 26.4 / paperweight userdev / Java 25），构建 `.\gradlew.bat -p paper build`，产物 `paper/build/libs/RoadToLoop-Paper-0.6.1.jar` |
-| 云端 | 本项目**不部署云端** |
+| `docs/intent.md` | 意图：目标、非目标、约束、设计决定、长期指令（修改流程、UI、兼容性、验证、提交合并） |
+| `docs/facts/platform.md` | 平台、版本、构建、入口、配置/数据、命令、测试与已知偏差 |
+| `docs/facts/compat.md` | 客户端兼容、握手、注册表限制、Paper 平台差异 |
+| `README.md` | 行为与配置说明、客户端兼容性、命令、已知限制、历史验证记录（既有文档） |
+| `CHANGELOG.md` | 项目日志（按会话）；非必要不读 |
+| 根工作区 `../../AGENTS.md`、`../../docs/intent.md`、`../../docs/facts/` | 根工作区入口、约束、环境与测试服/云端规则 |
 
-主要代码分布（服务端：`paper/src/main/java/me/stellarletter/enchants/`；可选客户端：`fabric/src/main/java/me/stellarletter/enchants/client/`、客户端 Mixin 与 `network/`）：
-
-- `xp/` 猩红经验数据、掉落/吸收、记分板回退；`table/` 特殊报价生成与门槛判定；
-- `shelf/` 特殊书架；`enchant/` 自定义附魔（expansion / homing / rally）；
-- `anvil/` 伊莱斯砧多方块、物品、显示方块与结构同步；显示方块 `roadtoloop:eiles_anvil` **只在客户端注册**（服务端用 `EilesDisplayPayload` 发送假显示状态，保证无 mod/Fabric API 客户端 registry sync 不被踢）；`cost/` 永久代价、物品烙印/灼热、文字乱码；
-- `damage/` 自定义伤害脚本（Python 风格精简语言、原始实体/装备快照、默认脚本显式重写原版 26.4 公式、默认脚本生成与热重载），分伤害产生（`DamageProduction`，攻击公式与 `hurtServer` 入口兜底）与伤害结算（`DamageScriptSettlement`，`actuallyHurt`）两个脚本阶段；`mixin/` 的 `LivingEntityDamageScriptMixin` 与 `PlayerDamageScriptMixin` 覆盖结算入口（玩家的 `actuallyHurt` 是不调用 super 的重写，单独注入）与 `hurtServer` 兜底，`MobDamageScriptMixin`、`AbstractArrowMixin`、`ThrownTridentDamageScriptMixin` 接管攻击公式的伤害产出；
-- `compat/` 可选的 Simple Voice Chat 服务端集成；`client/` 猩红 HUD、附魔台显示、书架界面、客户端代价状态；`mixin/` 原版注入点；`network/` 仅在客户端注册通道后发送的 payload；
-- Simple Voice Chat 集成只在 Paper 插件端（`compat/VoiceChatIntegration.java`），不会打进客户端；客户端不再引用 voicechat mod。
-- 资源：客户端资源在 `fabric/src/main/resources/assets/roadtoloop/`；服务端数据在 `paper/src/main/resources/data/roadtoloop/` 与 `paper/src/main/resources/roadtoloop/`（默认伤害脚本）。
-- `paper/`：Paper 26.4 插件本体（独立 Gradle 子工程，`-p paper` 构建），已包含全部服务端源码；`paper/src/main/java/me/stellarletter/enchants/paper/` 为平台层（入口、Paper 事件监听、配置、PDC 玩家数据、插件消息、命令）。`fabric/` 只保留客户端模组：客户端包、客户端 Mixin、`network/` payload 与客户端所需的数据类，`fabric.mod.json` 为 `environment: "client"`。客户端模组进服发送 `roadtoloop:handshake`，Paper 插件收到后才把玩家当作模组客户端并执行依赖模组的入服动作（扩容栏位、状态同步、伊莱斯砧显示）。
-
-## 1. 修改流程：先给方案，在新工作树中修改，完成后合并
-
-**任何改动都不得直接在主工作区（master）进行，必须在新开的独立工作树/分支中完成。** 工作树由 DSH 自带的工作树工具管理，不再手工执行 `git worktree` 命令；完成后 rebase、合并回 master。旧的手工流程已归档到 `../../docs/归档/工作树手工操作.md`。
-
-### 1.1 修改前：先给方案与修改范围
-
-**任何改动（代码、资源、数据 JSON、配置、构建脚本、文档）动手之前，必须先向用户给出简短方案和明确的修改范围，得到用户明确确认后才能开始修改。**
-
-- 方案至少写清：要解决/实现什么、怎么做（关键类/方法/Mixin、数据与网络格式变化）、影响面（玩家可见行为、有/无 mod 客户端、兼容性、配置与 README 等）、验证方式（`build`/单测/实机）以及已知风险与本次不做的事。
-- 修改范围要列出**具体文件/类清单**（如 `src/main/java/.../Xxx.java`、资源、`README.md`、本文件），并声明只改这些。只读调查（读代码、查日志、跑构建但不动文件）不需要确认。
-- 执行中如需改动清单之外的文件、需求有变化或发现范围扩大，先停下补充方案与范围，重新确认后再继续。
-- 委派子 Agent / 协作者时，方案与修改范围同样随任务下发，并只允许其修改范围内的文件。
-- 用户当次明确说“直接改、不用确认”时按其指示执行，但动手前仍要在同一轮回复里说明方案与修改范围。
-- 顺序：**方案 → 用户确认 → 新开工作树与分支 → 修改**。
-
-### 1.2 开始
-
-使用 DSH 自带的工作树工具进入/退出工作树，不再手工执行 `git worktree`；旧流程见归档。开始前先在主工作区确认没有他人的未提交改动（`git status --short`）。
-
-### 1.3 提交
-
-- 每个逻辑变更（一个可独立描述的修复/功能/文档）完成后提交一次，不要把多件事混进一个 commit。格式沿用现有历史：
-  `type(scope): 描述`（`feat` / `fix` / `docs` / `refactor` / `chore`）。
-- 只 `git add <你的具体文件>`；**禁止 `git add -A` / `git add .`**，避免把其它会话的改动带进来。
-- 不提交构建产物（`build/`、`.gradle/`）、日志或密钥。
-- 不推送远程（本仓库无 remote；任何 push 都需用户明确要求）。
-
-### 1.4 合并
-
-- 合并前在任务分支中 rebase 到最新 `master`，解决冲突并重新构建、测试通过。
-- 在主工作区确认干净后，用 `--no-ff` 合并任务分支（保留任务边界）；合并后在主工作区构建（见 §5）。Paper 插件没有自动部署任务，需要本地测试时把 `paper/build/libs/RoadToLoop-Paper-*.jar` 手工放进 Paper 测试服的 `plugins/`；客户端 jar 放进玩家客户端的 `mods/`。
-- 冲突只处理你自己改过的文件/区域；冲突出现在其它模块（或你看不懂的他人改动）时停止，报告用户，不要猜测性覆盖。
-- 任务未完成或被放弃：保留分支，不合并，向用户说明。
-
-### 1.5 并行协作
-
-- 多个会话可各自持有独立工作树/分支并行修改**不同位置**。改前先看 `git status` 与最近提交，避免与进行中的任务改同一文件/同一段代码；可能重叠时先联系对方或用户。
-- 某个会话的工作树与分支只属于它：不进去改、不切换它的分支、不删它的工作树。
-- 构建共用 `GRADLE_USER_HOME` 是安全的；本地测试服是共享资源，重启/停服前确认没有别的会话在测。
-
-## 2. UI 规范（强制）
-
-### 2.1 总原则：像原版，不像模组
-
-- **原版是唯一基准**。动手前先看 26.4 原版实现（反编译源码在 `docs/_mcsrc` / Loom 缓存），确认原版怎么画、怎么算、
-  用什么颜色、间距与层序；能通过 mixin 挂到原版既有元素上，就不新建界面元素。
-- 不自定义 Screen / HUD 图层 / 字体 / 颜色表，也不手绘贴图素材，除非用户明确要求。需要显示新条目（例如额外一条
-  猩红经验条）时，复用对应原版贴图/控件并改色；需要原版没有的素材时先问用户。
-- 复用原版贴图时**只改颜色**：可运行时 tint，也可保存一份与原版逐像素同形（仅换色）的副本；不得重画形状。
-  尺寸、坐标、间距、层序、字体、阴影照抄原版常量。
-- 新增的文案与数字跟随原版句式、颜色与灰化/红字状态；不另加标题、说明行或自造术语。
-  `zh_cn.json` / `en_us.json` 同步。
-
-### 2.2 附魔台特殊报价（现行契约）
-
-- 猩红等级**门槛**（= 界面显示的 `costs[slot]`）：显示在原版绿色等级要求数字的**左侧**，样式与原版数字一致。
-- 每次**消耗**（= `slot + 1`，即 1/2/3 级）：显示在左侧原版等级图标**旁边**，与图标同一行。
-- Tooltip：在原版费用行后按原版风格追加猩红消耗，效果类似 `3级经验 + 3颗青金石 + 3级猩红经验`
-  （追加项为 `+ 3级猩红经验`）；表达不足时按原版缺级样式显示红色要求。
-- 猩红等级不足：该选项与原版普通等级不足完全一致（置灰、不可点击），由服务端最终拒绝。
-- **禁止**把猩红信息改写成自定义摘要（如“30级猩红经验要求 3级每次消耗”），禁止另起一行、另造图标。
-- 语义不得随显示改：门槛看 `costs[slot]`，消耗看 `slot + 1`；客户端只做显示，判定与扣减在服务端。
-- 无 mod 客户端：界面保持原版，服务端照常拦截。
-
-### 2.3 猩红经验条与 HUD
-
-- **额外增加一条**猩红经验条是允许的（现行实现：原版条上方 5 px 条 + 1 px 间隔）；关键是素材不自己画，而是用原版
-  经验条的贴图改色（形状、尺寸、像素布局与原版一致，只换颜色）。不得为猩红另画一套条/面板。
-- 素材可取原版贴图的改色副本（如 `textures/gui/sprites/hud/crimson_experience_bar_progress.png`，与
-  `minecraft:textures/gui/sprites/hud/experience_bar_progress.png` 同为 182×5、逐像素同形、仅颜色不同），
-  也可运行时用原版贴图 + tint；背景继续直接用原版 `hud/experience_bar_background`。
-- 位置、宽高、进度显示语义与原版经验条一致；经验值数字、等级、提示文本沿用原版字体与位置规则。
-
-### 2.4 其它界面
-
-- 书架界面、背包等沿用原版容器/屏幕的贴图与布局（如原版箱子/熔炉背景、原版槽位）；没有原版对应物时先问用户。
-
-## 3. 兼容性与设计红线
-
-- **无 mod 客户端必须能进服**：不新增会触发注册表同步的 `MenuType` / `Item` / `Block` / `Entity`；自定义 payload
-  只在客户端注册了通道后发送；无 mod 玩家走原版界面 + 服务端兜底。
-- **不改原版 `max_level`**：高等级通过特殊报价直接写入物品附魔组件。
-- **命名空间 `roadtoloop` 不改**；改 ID、改数据格式属破坏性变更，需用户明确批准；不迁移旧 `cosmosench` 数据。
-- 判定以服务端为准；客户端只负责显示与预测。
-- 不引入新依赖，除非用户同意（先列方案与来源）。
-- 新增/修改配置项：更新 README 的配置表与默认值。
-
-## 4. 编码与文档
-
-- Java 源码 UTF-8 无 BOM；中文注释优先（现有注释为英文的文件可沿用英文）。
-- 一个逻辑变更一个 commit；README 需同步功能、命令、配置与验证结果（“Verified in this session”段写实际测过的路径）。
-- 计划文档与实现不一致时，以用户最新指示为准并同步 README。
-- 新增/调整类的位置遵循现有包结构（见 §0）。
-
-## 5. 构建与验证
+## 3. 构建与验证
 
 ```powershell
 $env:JAVA_HOME='D:\Java\jdk-25.0.4.1+1'
 $env:GRADLE_USER_HOME='D:\Gradle\home'
-.\gradlew.bat -p paper build       # 插件本体；paper/build/libs/RoadToLoop-Paper-0.6.1.jar
-.\gradlew.bat -p fabric build      # 可选客户端；fabric/build/libs/roadtoloop-0.6.1.jar
+.\gradlew.bat -p paper build       # Paper 插件本体（paper/build/libs/RoadToLoop-Paper-0.7.0.jar）
+.\gradlew.bat -p fabric build      # 可选 Fabric 客户端（fabric/build/libs/roadtoloop-0.6.1.jar）
 ```
 
-- 改代码必须两个 `build` 都通过；新增逻辑尽量补单元测试（Paper 测试在 `paper/src/test/java`，客户端测试在 `fabric/src/test/java`）。Paper 版不提供自动部署任务；测试时把 jar 放进独立的 Paper 26.4 测试服（如 `server/26.4-paper-migrate-test`，不要动其他会话的服务器）。
-- **改 UI 必须实机验证**：mod 客户端与仅 Fabric API 的客户端各看一次，并与原版同场景对比；附魔台等需覆盖
-  “猩红足够 / 不足 / 无 mod”三种状态。把结论写进 README。
-- Paper 测试服 `server/26.4-paper-migrate-test`；旧 Fabric 测试服已封存；不碰云端。
-- 重启/停止服务器（含本地测试服）前先确认没有其它会话在用。
+```bash
+# 原生 Ubuntu 工具链路径见根仓库 docs/facts/environment.md
+# wrapper 的 distributionUrl 是 Windows 路径且 gradlew 为 CRLF，Linux 下改用本机 Gradle 9.9.1
+export JAVA_HOME=/home/sky/.jdks/jdk-25.0.5.1+2
+export GRADLE_USER_HOME=/mnt/d/Gradle/home
+/mnt/d/Gradle/gradle-9.9.1/bin/gradle -p paper build
+/mnt/d/Gradle/gradle-9.9.1/bin/gradle -p fabric build
+```
 
-## 6. 收尾清单
+- 改代码必须两个 `build` 都通过；新增逻辑尽量补单元测试（Paper 测试在 `paper/src/test/java`，客户端测试在 `fabric/src/test/java`）。
+- 改 UI 必须实机验证：mod 客户端与仅 Fabric API 的客户端各看一次，并与原版同场景对比；附魔台等需覆盖“猩红足够 / 不足 / 无 mod”三种状态。把结论写进 README。
+- Paper 版没有自动部署任务；测试时把 jar 放进独立的 Paper 26.4 测试服（如根工作区 `server/26.4-paper-migrate-test`，不要动其他会话的服务器）；客户端 jar 放进玩家客户端 `mods/`。
+- 根工作区 `server/26.4-paper-migrate-test` 是共享资源，重启/停服前先确认没有其他会话在用；旧 Fabric 测试服已封存；不碰云端。
 
-- [ ] 动手前已向用户给出方案与修改范围并获确认（或用户明确免除确认），且只改了范围内文件
-- [ ] 改动在独立工作树/分支完成，commit 只含自己的文件
-- [ ] `./gradlew.bat -p paper build` 与 `./gradlew.bat -p fabric build` 通过；UI 改动有实机截图/验证
-- [ ] README（及配置/命令/语言文件）已同步
-- [ ] 已 rebase 最新 master 并 `--no-ff` 合并
-- [ ] 仅在需要时从主工作区部署本地测试服；未触碰云端
+## 4. 代码地图
+
+> 模块职责的唯一出处。详细行为见 README；文件路径均相对于本仓库根。
+
+| 区域 | 职责 | 入口 / 关键文件 | 改 X 看 Y |
+|---|---|---|---|
+| `paper/` | Paper 26.4 插件本体（独立 Gradle 子工程，`-p paper` 构建），包含全部服务端源码 | 入口 `paper/src/main/java/me/stellarletter/enchants/paper/RoadToLoopPlugin.java`；引导 `RoadToLoopBootstrap.java`、`RegistryBootstrap.java`；平台层 `paper/src/main/java/me/stellarletter/enchants/paper/`（事件监听、配置、PDC 玩家数据、插件消息、命令） | 改服务端行为/事件/命令看 `paper/.../paper/` 与 `README.md`；改平台注册看引导/注册表类 |
+| `fabric/` | 可选 Fabric 客户端模组（仅客户端，`environment: "client"`），独立 Gradle 子工程（`-p fabric` 构建） | 入口 `fabric/src/main/java/me/stellarletter/enchants/client/RoadToLoopClient.java`；客户端包 `fabric/src/main/java/me/stellarletter/enchants/client/`；资源 `fabric/src/main/resources/` | 改 HUD/界面/模型/粒子等客户端显示看 `fabric/`；遵守 `docs/intent.md` 的 UI 规范 |
+| `paper/src/main/java/me/stellarletter/enchants/xp/` | 猩红经验数据、掉落/吸收、记分板回退 | `xp/` 包内类 | 改猩红经验行为看 `xp/` 与 README「猩红经验」 |
+| `paper/src/main/java/me/stellarletter/enchants/table/` | 特殊报价生成与门槛判定 | `table/` 包内类 | 改特殊报价规则/概率看 `table/`、`enchant/` 与 README「附魔台特殊报价」「特殊书与原版书架」 |
+| `paper/src/main/java/me/stellarletter/enchants/shelf/` | 特殊书架 | `shelf/` 包内类 | 改特殊书架行为看 `shelf/` 与 README |
+| `paper/src/main/java/me/stellarletter/enchants/enchant/` | 自定义附魔（expansion / homing / rally）与升格 | `enchant/` 包内类 | 改自定义附魔/升格数值看 `enchant/`、`table/` 与 README「功能」 |
+| `paper/src/main/java/me/stellarletter/enchants/anvil/` | 伊莱斯砧多方块、物品、显示方块与结构同步 | `anvil/` 包内类；显示方块 `roadtoloop:eiles_anvil` 只在客户端注册，服务端经 `EilesDisplayPayload` 发送显示状态 | 改伊莱斯砧行为/显示/同步看 `anvil/` 与 README「伊莱斯砧」 |
+| `paper/src/main/java/me/stellarletter/enchants/cost/` | 永久代价、物品烙印/灼热、文字乱码 | `cost/` 包内类 | 改代价/烙印/灼热/心灵损伤看 `cost/` 与 README「代价」 |
+| `paper/src/main/java/me/stellarletter/enchants/damage/` | 自定义伤害脚本：语言、快照、默认脚本、热重载；分伤害产生（`DamageProduction`）与结算（`DamageScriptSettlement`） | `damage/` 包内类；默认脚本资源在 `paper/src/main/resources/roadtoloop/` | 改伤害脚本语义看 `damage/`、README「自定义伤害脚本」与根仓库 `docs/朔望之路自定义伤害脚本-上下文.md`（既有参考） |
+| `paper/src/main/java/me/stellarletter/enchants/ascension/` | 升格数值与规则 | `AscensionRules.java` | 改升格规则看 `ascension/`、`table/` 与 README「功能」 |
+| `paper/src/main/java/me/stellarletter/enchants/config/` | 插件配置读写 | `ModConfig.java` | 改配置项看 `config/` 与 README 配置表 |
+| `paper/src/main/java/me/stellarletter/enchants/expansion/` | 扩容背包与物品栏槽位 | `expansion/` 包内类 | 改扩容栏位看 `expansion/`、`paper/.../paper/PaperPlayerData.java` 与 README「扩容」 |
+| `paper/src/main/java/me/stellarletter/enchants/potion/` | 自定义药水、状态与记分板回退 | `potion/` 包内类（`ModPotions`、`PotionKind`、`PotionStatusManager` 等） | 改药水/状态看 `potion/` 与 README「药水」 |
+| `paper/src/main/java/me/stellarletter/enchants/network/` | 服务端侧的网络 payload 与发送逻辑 | `network/` 包内类（如 `EilesDisplayPayload`、`PaperPackets`） | 改客户端通信看 `network/` 与 `fabric/.../network/`；自定义 payload 只在客户端注册通道后发送 |
+| `paper/src/main/java/me/stellarletter/enchants/compat/` | 可选的 Simple Voice Chat 服务端集成（只在 Paper 插件端，不进客户端） | `compat/VoiceChatIntegration.java` | 改语音集成看 `compat/` 与 README「代价」相关条目 |
+| `fabric/src/main/java/me/stellarletter/enchants/client/`、`mixin/`、`network/` | 客户端显示、客户端 Mixin 与 payload 定义 | 客户端包、`mixin/` 客户端 Mixin、`network/` payload | 改客户端显示/网络看 `fabric/` 的 `client/`、`mixin/`、`network/`；自定义 payload 只在客户端注册通道后发送 |
+| `paper/src/main/java/me/stellarletter/enchants/paper/` | Paper 平台层：入口、事件监听、配置、PDC 玩家数据、插件消息、命令 | `RoadToLoopPlugin.java`、`PaperCommands.java`、`PaperPlayerData.java`、`RoadToLoopBootstrap.java`、`RegistryBootstrap.java` 等 | 改服务端事件/命令/注册/持久化看此包；Paper 版没有 Mixin，平台差异见 `docs/facts/compat.md` |
+| `paper/src/main/resources/`、`fabric/src/main/resources/` | 服务端数据（`data/roadtoloop/`、默认伤害脚本 `roadtoloop/`）与客户端资源（`assets/roadtoloop/`、语言文件） | 资源目录 | 改注册表数据/默认脚本/贴图/语言看对应资源目录 |
+
+## 5. 本文件与文档维护
+
+- 遵循用户级 `$DSH_HOME/AGENTS.md` 的项目文档协作约定：`AGENTS.md` 为入口与代码地图唯一出处；意图、事实、日志分开；代码地图与受影响事实文档随代码在同一提交更新；历史只进 `CHANGELOG.md`。
+- `README.md` 是既有行为与验证文档，保留并随功能同步；新的项目级现状写入 `docs/facts/`，不把历史过程写进 facts 或 intent。
+- 发现本文件、事实文档与代码/配置/实测不符时，先判断谁违背意图，再修正对应一方；无法判断时报告用户。
+- 本文件不含凭据。
+
+## 6. 协作约定
+
+跨项目协作（git、工作树、提交与合并、云端、服务器操作）的完整规则见 `docs/intent.md` 的「长期指令」与根仓库 `../../docs/intent.md`；本仓库任何改动都必须遵守“先方案确认、新工作树、合并回 master”的流程。
