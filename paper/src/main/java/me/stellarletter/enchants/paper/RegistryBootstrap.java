@@ -25,6 +25,20 @@ import java.util.List;
 
 /** Registers roadtoloop's data-driven registry entries before worlds load. */
 public final class RegistryBootstrap {
+    /**
+     * 代价的绝对伤害（灼烧、孤独诅咒）：绕过全部减免与无敌，并且不产生击退。
+     *
+     * <p>{@code no_knockback} 让 {@code LivingEntity#hurtServer} 跳过
+     * {@code dealDefaultKnockback}：该伤害没有来源坐标，原版会把水平分量取 0 后仍执行
+     * 一次默认击退（竖直上抛约 0.36、水平速度减半）。</p>
+     */
+    static final List<String> ABSOLUTE_DAMAGE_TAGS = List.of(
+            "bypasses_armor", "bypasses_cooldown", "bypasses_effects",
+            "bypasses_enchantments", "bypasses_invulnerability", "bypasses_resistance",
+            "no_knockback");
+    /** 升格火焰附加/火矢的持续燃烧：只绕过护甲与受伤冷却（创造模式仍免疫），不产生击退。 */
+    static final List<String> FIRE_DAMAGE_TAGS = List.of("bypasses_armor", "bypasses_cooldown", "no_knockback");
+
     private RegistryBootstrap() {
     }
 
@@ -54,13 +68,12 @@ public final class RegistryBootstrap {
             TypedKey<org.bukkit.damage.DamageType> absolute = damageTypeKey("absolute");
             TypedKey<org.bukkit.damage.DamageType> burning = damageTypeKey("burning");
             TypedKey<org.bukkit.damage.DamageType> searing = damageTypeKey("searing");
-            for (String tag : List.of("bypasses_armor", "bypasses_cooldown", "bypasses_effects",
-                    "bypasses_enchantments", "bypasses_invulnerability", "bypasses_resistance")) {
+            for (String tag : ABSOLUTE_DAMAGE_TAGS) {
                 event.registrar().addToTag(
                         TagKey.create(RegistryKey.DAMAGE_TYPE, Key.key("minecraft", tag)),
                         List.of(absolute));
             }
-            for (String tag : List.of("bypasses_armor", "bypasses_cooldown", "no_knockback")) {
+            for (String tag : FIRE_DAMAGE_TAGS) {
                 event.registrar().addToTag(
                         TagKey.create(RegistryKey.DAMAGE_TYPE, Key.key("minecraft", tag)),
                         List.of(burning, searing));
