@@ -2,6 +2,13 @@
 
 本文件是项目唯一的日志文档，按会话记录；非必要不读取，需要时按关键词检索。
 
+## 2026-12-27 — 修复创造模式仍承受灼烧（代价绝对伤害）
+
+- 改动：新增 `cost/CostDamageRules.immuneToCostDamage`，并在 `CostStatusManager.absoluteDamage` 入口按游戏模式跳过结算：创造模式与旁观者不再承受代价的绝对伤害（灼烧、孤独诅咒）。代价状态与灼烧计时照常保留，回到生存/冒险后继续扣血。补单测 `CostDamageRulesTest`；README「代价」的灼烧与孤独诅咒条目同步。
+- 原因：`roadtoloop:absolute` 在 `RegistryBootstrap` 中被注册进 `minecraft:bypasses_invulnerability` 等全部 bypass 标签，原版 `Player#isInvulnerableTo` 的创造模式无敌判定被绕过，导致带灼热物品的创造模式玩家每 40 tick 被扣血。
+- 验证：`-p paper build`、`-p fabric build` 均通过（含单测）。未做游戏内实机复核（需带灼热物品的创造模式账户）。
+- 遗留：`roadtoloop:burning` / `searing`（火焰附加/火矢的升格持续燃烧）未进 bypasses_invulnerability，创造模式本就免疫，未改动。
+
 ## 2026-12-27 — 按用户级 AGENTS.md 规范化项目文档
 
 - 改动：重写 `AGENTS.md` 为项目入口（阅读顺序、构建与验证、文档索引、代码地图）；新增 `docs/intent.md`、`docs/facts/platform.md`、`docs/facts/compat.md`、`CHANGELOG.md`。
