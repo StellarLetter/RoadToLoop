@@ -1,6 +1,6 @@
 # 朔望之路 (`roadtoloop`)
 
-Minecraft **26.4** Paper 插件（本体，源码在 `paper/`），实现[特殊附魔与经验体系实现计划.md](../../docs/特殊附魔与经验体系实现计划.md)中描述的特殊附魔 / 猩红经验体系设计；`fabric/` 是可选客户端模组（HUD、界面、模型、粒子），不装仍可进服。
+Minecraft **26.4** Paper 插件（本体，源码在 `paper/`），实现特殊附魔 / 猩红经验体系；`fabric/` 是可选客户端模组（HUD、界面、模型、粒子），不装仍可进服。项目入口与规范见 [AGENTS.md](AGENTS.md)，意图见 [docs/intent.md](docs/intent.md)，当前状态见 [docs/facts/](docs/facts/)。
 
 ## 功能
 
