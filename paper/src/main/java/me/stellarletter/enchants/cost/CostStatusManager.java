@@ -307,9 +307,13 @@ public final class CostStatusManager {
      * 绝对伤害：使用数据包定义的 {@code roadtoloop:absolute} 伤害类型，
      * 它加入了全部 bypass 标签（护甲、保护魔咒、抗性、效果、无敌刻、无敌）。
      * 灼烧的“只有抗火能挡”在调用前单独判断。
+     *
+     * <p>因为该伤害类型绕过原版无敌，创造模式与旁观者需要按游戏模式单独豁免
+     * （见 {@link CostDamageRules#immuneToCostDamage}）：代价状态照常保留，只是不扣血。</p>
      */
     public static void absoluteDamage(ServerPlayer target, float amount) {
-        if (amount <= 0.0F || target.isDeadOrDying()) {
+        if (amount <= 0.0F || target.isDeadOrDying()
+                || CostDamageRules.immuneToCostDamage(target.getBukkitEntity().getGameMode())) {
             return;
         }
         ServerLevel level = target.level();
